@@ -1,0 +1,12 @@
+{
+  "common.cuh": "35ac85cb741e8e4d97b67e64336191d6a28af253",
+  "cpu_common.h": "bfa11c6ddcbdef673d5368be39684ec3faa7cbee",
+  "lab0_device.cu": "72145c3d440e08c7735ddaa5f47a5e0f98e66cb6",
+  "lab1_coalescing.cu": "79290a7606f9c1e9f26bfba3de8baf62e7219ae2",
+  "lab2_transpose.cu": "ae38de79c5279c5825b52966fe1f921d7dd9ccba",
+  "lab3_reduction.cu": "a2091a6b10af9f5e7b65d475c763500d665cb088",
+  "lab4_divergence.cu": "c81f60ed6df4f1ae6bd44742746c688da455ec4a",
+  "lab5_occupancy.cu": "2e0afbc057b8acfd8890d57bcadd8c99795a8f9c",
+  "lab6_histogram.cu": "3e5d8c5e277c125018708861e5002db8ba4c5099",
+  "lab7_softmax.cu": "cf9d93ad73c6307c493b71c94902a23b3386961a"
+}

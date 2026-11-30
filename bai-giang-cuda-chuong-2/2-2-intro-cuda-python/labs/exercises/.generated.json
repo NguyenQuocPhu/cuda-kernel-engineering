@@ -1,0 +1,7 @@
+{
+  "common.cuh": "35ac85cb741e8e4d97b67e64336191d6a28af253",
+  "cpu_common.h": "bfa11c6ddcbdef673d5368be39684ec3faa7cbee",
+  "lab1_torch_first.py": "bf1a510869e8c36133aecbd547cd89409386284c",
+  "lab2_own_kernel/rmsnorm.cu": "5c1ae6a1b78bf83fcb23123040090c13577c0e2a",
+  "lab2_own_kernel/run.py": "a64ab825cb735ede33119c7b8dc394740c667929"
+}

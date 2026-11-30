@@ -1,0 +1,28 @@
+# Repo chỉ chứa 2 thư mục bài giảng; mọi thứ khác trong "Default Project" (config, token, script cá nhân) bị bỏ qua.
+/*
+!/.gitignore
+!/README.md
+!/bai-giang-cuda-chuong-2/
+!/bai-giang-cuda-platform/
+
+# Sản phẩm build
+bin/
+obj/
+*.exe
+*.dll
+*.so
+*.obj
+*.o
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.nsys-rep
+*.ncu-rep
+*.sqlite
+__pycache__/
+*.pyc
+node_modules/
+
+# Model tải về bằng project-minillm/get_model.ps1 (58 MB)
+bai-giang-cuda-chuong-2/project-minillm/models/*.bin

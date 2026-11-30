@@ -1,0 +1,8 @@
+{
+  "common.cuh": "35ac85cb741e8e4d97b67e64336191d6a28af253",
+  "cpu_common.h": "bfa11c6ddcbdef673d5368be39684ec3faa7cbee",
+  "lab1_quantize.cpp": "14662267ddcdf733b05ef91494dfbf2e85bc4ad8",
+  "lab2_cpu_qgemv.cpp": "3eb3c1f836125c85e14be296caf2c72308a35fb7",
+  "lab3_gpu_qgemv.cu": "48c4308a975ca79a7cedcb8e5d24e71d957decca",
+  "quant.h": "7667cea084e02fc5fa461290bad80a7d6632bd60"
+}

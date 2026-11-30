@@ -1,0 +1,27 @@
+{
+  "section": "2.5",
+  "title": "Thực thi bất đồng bộ",
+  "heroTitle": "Thực thi<br> <span class=\"accent\">bất đồng bộ</span>",
+  "heroSub": "Streams, events, callback và CUDA Graphs — cách chồng lấn copy với tính toán để GPU không phải chờ.",
+  "kicker": "NVIDIA CUDA PROGRAMMING GUIDE · §2.5",
+  "watermark": "2.5",
+  "brand": "Chương 2 · 2.5 Async",
+  "duration": "110",
+  "plateCode": "kernel<<<grid, block, 0, stream>>>()",
+  "plateLabel": "ASYNC STREAM",
+  "index": 5,
+  "total": 8,
+  "courseHref": "../index.html",
+  "courseLabel": "Chương 2 · Lập trình GPU trong CUDA",
+  "prev": {
+    "title": "2.4 Viết kernel Tile",
+    "href": "../2-4-tile-kernels/index.html"
+  },
+  "next": {
+    "title": "2.6 Bộ nhớ hợp nhất và hệ thống",
+    "href": "../2-6-memory/index.html"
+  },
+  "figureClasses": {
+    "cuda_streams.png": "figure--wide"
+  }
+}

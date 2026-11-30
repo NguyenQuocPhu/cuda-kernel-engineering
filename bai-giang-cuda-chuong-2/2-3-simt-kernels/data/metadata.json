@@ -1,0 +1,22 @@
+{
+  "source_url": "https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html",
+  "guide": "CUDA Programming Guide",
+  "version": "13.5",
+  "section": "2.3",
+  "title": "Writing SIMT Kernels",
+  "fetched_at": "2026-11-22",
+  "files": {
+    "raw_html": "data/source.html",
+    "clean_text": "data/source.txt"
+  },
+  "images": [
+    "grid-of-thread-blocks.png",
+    "perfect_coalescing_32byte_segments.png",
+    "no_coalescing_32byte_segments.png",
+    "global_transpose.png",
+    "examples-of-strided-shared-memory-accesses.png",
+    "examples-of-irregular-shared-memory-accesses.png",
+    "bank-conflicts-shared-mem.png",
+    "no-bank-conflicts-shared-mem.png"
+  ]
+}

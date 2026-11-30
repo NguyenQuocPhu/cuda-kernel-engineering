@@ -1,0 +1,29 @@
+{
+  "section": "2.3",
+  "title": "Viết kernel SIMT",
+  "heroTitle": "Viết kernel<br> <span class=\"accent\">SIMT</span>",
+  "heroSub": "Warp, thread hierarchy, các không gian bộ nhớ, coalescing, bank conflict và occupancy — những yếu tố quyết định hiệu năng kernel.",
+  "kicker": "NVIDIA CUDA PROGRAMMING GUIDE · §2.3",
+  "watermark": "2.3",
+  "brand": "Chương 2 · 2.3 Kernel SIMT",
+  "duration": "120",
+  "plateCode": "__syncthreads();",
+  "plateLabel": "BLOCK BARRIER",
+  "index": 3,
+  "total": 8,
+  "courseHref": "../index.html",
+  "courseLabel": "Chương 2 · Lập trình GPU trong CUDA",
+  "prev": {
+    "title": "2.2 CUDA Python nhập môn",
+    "href": "../2-2-intro-cuda-python/index.html"
+  },
+  "next": {
+    "title": "2.4 Viết kernel Tile",
+    "href": "../2-4-tile-kernels/index.html"
+  },
+  "figureClasses": {
+    "grid-of-thread-blocks.png": "figure--dark figure--wide",
+    "perfect_coalescing_32byte_segments.png": "figure--wide",
+    "no_coalescing_32byte_segments.png": "figure--wide"
+  }
+}

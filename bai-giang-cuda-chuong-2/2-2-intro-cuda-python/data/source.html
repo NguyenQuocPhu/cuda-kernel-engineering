@@ -1,0 +1,978 @@
+
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>2.2. Intro to CUDA Python &#8212; CUDA Programming Guide</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/nvidia-sphinx-theme.css?v=933278ad" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=767de534" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/tables.css?v=0bf25c72" />
+  
+  <!-- So that users can add custom icons -->
+  <script src="../_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
+
+
+<script src="https://cdn.cookielaw.org/scripttemplates/otSDKStub.js" type="text/javascript"
+  data-document-language="true" charset="UTF-8" data-domain-script="3e2b62ff-7ae7-4ac5-87c8-d5949ecafff5">
+</script>
+<script type="text/javascript">
+  function OptanonWrapper() {
+    var event = new Event('bannerLoaded');
+    window.dispatchEvent(event);
+  }
+</script>
+<script src="https://images.nvidia.com/aem-dam/Solutions/ot-js/ot-custom.js" type="text/javascript">
+</script>
+
+
+    <script rel="preload" src="../_static/modal-table.js"></script>
+    <script src="../_static/documentation_options.js?v=37e6f39a"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/scrollspy-patch.js?v=edc4054a"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=65e89d2a"></script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '02-basics/intro-to-cuda-python';</script>
+    <script src="../_static/version-patch.js?v=3e13fdd2"></script>
+
+<script type="text/javascript" src="https://assets.adobedtm.com/5d4962a43b79/c1061d2c5e7b/launch-191c2462b890.min.js"></script>
+
+    <link rel="icon" href="../_static/favicon.ico"/>
+
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="2.3. Writing SIMT Kernels" href="writing-cuda-kernels.html" />
+    <link rel="prev" title="2.1. Intro to CUDA C++" href="intro-to-cuda-cpp.html" />
+
+<link rel="preload" as="image" href="https://www.nvidia.com/content/dam/1x1-00000000.png">
+
+
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+    <meta name="docbuild:last-update" content="Oct 31, 2026"/>
+
+
+  </head>
+
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+<img src="https://www.nvidia.com/content/dam/1x1-00000000.png" width="1" height="1" style="display:none;" alt="country_code">
+
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../contents.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/nvidia-logo-horiz-rgb-blk-for-screen.svg" class="logo__image only-light" alt="CUDA Programming Guide - Home"/>
+    <img src="../_static/nvidia-logo-horiz-rgb-wht-for-screen.svg" class="logo__image only-dark pst-js-only" alt="CUDA Programming Guide - Home"/>
+  
+  
+    <p class="title logo__title">CUDA Programming Guide</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+
+
+<div>
+  <ul class="bd-navbar-elements navbar-nav">
+  
+    <li class="nav-item pst-header-nav-item">
+      
+      <span>v13.5 |</span>
+      
+    </li>
+  
+    <li class="nav-item pst-header-nav-item">
+      
+      <a class="nav-link nav-external" href="https://docs.nvidia.com/cuda/cuda-programming-guide/pdf/cuda-programming-guide.pdf">PDF</a>
+      
+    </li>
+  
+    <li class="nav-item pst-header-nav-item">
+      
+      <span>|</span>
+      
+    </li>
+  
+    <li class="nav-item pst-header-nav-item">
+      
+      <a class="nav-link nav-external" href="https://developer.nvidia.com/cuda-toolkit-archive">Archive</a>
+      
+    </li>
+  
+  </ul>
+</div>
+</div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../contents.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/nvidia-logo-horiz-rgb-blk-for-screen.svg" class="logo__image only-light" alt="CUDA Programming Guide - Home"/>
+    <img src="../_static/nvidia-logo-horiz-rgb-wht-for-screen.svg" class="logo__image only-dark pst-js-only" alt="CUDA Programming Guide - Home"/>
+  
+  
+    <p class="title logo__title">CUDA Programming Guide</p>
+  
+</a>
+
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+
+
+<div>
+  <ul class="bd-navbar-elements navbar-nav">
+  
+    <li class="nav-item pst-header-nav-item">
+      
+      <span>v13.5 |</span>
+      
+    </li>
+  
+    <li class="nav-item pst-header-nav-item">
+      
+      <a class="nav-link nav-external" href="https://docs.nvidia.com/cuda/cuda-programming-guide/pdf/cuda-programming-guide.pdf">PDF</a>
+      
+    </li>
+  
+    <li class="nav-item pst-header-nav-item">
+      
+      <span>|</span>
+      
+    </li>
+  
+    <li class="nav-item pst-header-nav-item">
+      
+      <a class="nav-link nav-external" href="https://developer.nvidia.com/cuda-toolkit-archive">Archive</a>
+      
+    </li>
+  
+  </ul>
+</div>
+</div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Table of Contents">
+  <p class="bd-links__title" role="heading" aria-level="1">Table of Contents</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../index.html">CUDA Programming Guide</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2 has-children"><a class="reference internal" href="../part1.html">1. Introduction to CUDA</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../01-introduction/introduction.html">1.1. Introduction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-introduction/programming-model.html">1.2. Programming Model</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../01-introduction/cuda-platform.html">1.3. The CUDA platform</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="../part2.html">2. Programming GPUs in CUDA</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="intro-to-cuda-cpp.html">2.1. Intro to CUDA C++</a></li>
+<li class="toctree-l3 current active"><a class="current reference internal" href="#">2.2. Intro to CUDA Python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="writing-cuda-kernels.html">2.3. Writing SIMT Kernels</a></li>
+<li class="toctree-l3"><a class="reference internal" href="writing-tile-kernels.html">2.4. Writing Tile Kernels</a></li>
+<li class="toctree-l3"><a class="reference internal" href="asynchronous-execution.html">2.5. Asynchronous Execution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="understanding-memory.html">2.6. Unified and System Memory</a></li>
+<li class="toctree-l3"><a class="reference internal" href="nvcc.html">2.7. NVCC: The NVIDIA CUDA Compiler</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../part3.html">3. Advanced CUDA</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../03-advanced/advanced-host-programming.html">3.1. Advanced CUDA APIs and Features</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../03-advanced/advanced-kernel-programming.html">3.2. Advanced Kernel Programming</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../03-advanced/driver-api.html">3.3. The CUDA Driver API</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../03-advanced/multi-gpu-systems.html">3.4. Programming Systems with Multiple GPUs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../03-advanced/feature-survey.html">3.5. A Tour of CUDA Features</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../part4.html">4. CUDA Features</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/unified-memory.html">4.1. Unified Memory</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/cuda-graphs.html">4.2. CUDA Graphs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/stream-ordered-memory-allocation.html">4.3. Stream-Ordered Memory Allocator</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/cooperative-groups.html">4.4. Cooperative Groups</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/programmatic-dependent-launch.html">4.5. Programmatic Dependent Launch and Synchronization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/fine-grained-synchronization.html">4.6. Fine-Grained Synchronization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/green-contexts.html">4.7. Green Contexts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/locality-domains.html">4.8. Locality Domains</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/lazy-loading.html">4.9. Lazy Loading</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/error-log-management.html">4.10. Error Log Management</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/async-barriers.html">4.11. Asynchronous Barriers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/pipelines.html">4.12. Pipelines</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/async-copies.html">4.13. Asynchronous Data Copies</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/cluster-launch-control.html">4.14. Work Stealing with Cluster Launch Control</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/l2-cache-control.html">4.15. L2 Cache Control</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/memory-sync-domains.html">4.16. Memory Synchronization Domains</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/inter-process-communication.html">4.17. Interprocess Communication</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/virtual-memory-management.html">4.18. Virtual Memory Management</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/compute-fabric-transport.html">4.19. Compute Fabric Transport</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/extended-gpu-memory.html">4.20. Extended GPU Memory</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/dynamic-parallelism.html">4.21. CUDA Dynamic Parallelism</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/graphics-interop.html">4.22. CUDA Interoperability with APIs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../04-special-topics/driver-entry-point-access.html">4.23. Driver Entry Point Access</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../part5.html">5. Technical Appendices</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../05-appendices/compute-capabilities.html">5.1. Compute Capabilities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../05-appendices/environment-variables.html">5.2. CUDA Environment Variables</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../05-appendices/cpp-language-support.html">5.3. C++ Language Support</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../05-appendices/cpp-language-extensions.html">5.4. C/C++ Language Extensions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../05-appendices/compile-time.html">5.5. Improving CUDA Compilation Time</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../05-appendices/mathematical-functions.html">5.6. Floating-Point Computation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../05-appendices/device-callable-apis.html">5.7. Device-Callable APIs and Intrinsics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../05-appendices/cuda-cpp-memory-model.html">5.8. CUDA C++ Memory Model</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../05-appendices/cuda-cpp-execution-model.html">5.9. CUDA C++ Execution model</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../notices.html">6. Notices</a></li>
+</ul>
+</details></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+  </div>
+
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../contents.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">CUDA Programming Guide</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="../part2.html" class="nav-link"><span class="section-number">2. </span>Programming GPUs in CUDA</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis"><span class="section-number">2.2. </span>Intro to CUDA Python</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+<div class="header-article-item">
+  <div class="d-flex justify-content-end w-100">
+    <a href="https://surveys.hotjar.com/4904bf71-6484-47a7-83ff-4715cceabdb5" id="openPopupButton">Is this page helpful?</a>
+  </div>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="intro-to-cuda-python">
+<span id="intro-cuda-python"></span><h1><span class="section-number">2.2. </span>Intro to CUDA Python<a class="headerlink" href="#intro-to-cuda-python" title="Link to this heading">#</a></h1>
+<p>This chapter introduces CUDA kernel programming in Python. The CUDA Python ecosystem encapsulates a large and actively evolving ecosystem of tools and libraries. This chapter will start by introducing some of these components and then use a few of them to illustrate methods for writing and executing GPU code in Python.</p>
+<p>There are a large number of ways to leverage GPU computing in Python, many of which do not require writing GPU kernels explicitly. Some components of the <a class="reference internal" href="#intro-cuda-python-ecosystem"><span class="std std-ref">CUDA Python Ecosystem</span></a> provide functions which do their operations on the GPU without the developer needing to do any specific GPU control or coding. The <a class="reference external" href="https://github.com/NVIDIA/accelerated-computing-hub">NVIDIA Accelerated Computing Hub</a> has an <a class="reference external" href="https://github.com/NVIDIA/accelerated-computing-hub/tree/main/Accelerated_Python_User_Guide/notebooks">Accelerated Python User’s Guide</a> , which introduces and discusses many of the different libraries and tools which enable GPU-accelerated computing in Python. This resource is a good starting point for users looking to use GPUs in Python as quickly and easily as possible without necessarily writing GPU code directly.</p>
+<p>This chapter, on the other hand, focuses on direct control of the GPU and writing kernels in Python that execute on the GPU. This chapter focuses on <a class="reference internal" href="../01-introduction/programming-model.html#programming-model-warps-simt"><span class="std std-ref">CUDA Single Instruction Multiple Thread (SIMT)</span></a> programming in Python.</p>
+<section id="cuda-python-ecosystem">
+<span id="intro-cuda-python-ecosystem"></span><h2><span class="section-number">2.2.1. </span>CUDA Python Ecosystem<a class="headerlink" href="#cuda-python-ecosystem" title="Link to this heading">#</a></h2>
+<p>CUDA Python is an ecosystem of tools and libraries enabling GPU computing in Python. The following list introduces the main pieces of CUDA Python, not all of which are required for the content covered here. This list is adapted from the complete list found at the <a class="reference external" href="https://github.com/NVIDIA/cuda-python">CUDA Python github repository</a>.</p>
+<p><strong>Main Components</strong> - For GPU control and running library-provided GPU code</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">cuda.core</span></code> - Pythonic interface for CUDA controls such as memory and device management. Provides for Python what the CUDA Runtime provides for CUDA C++.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cuda.compute</span></code> - A Python module which provides GPU-accelerated functions provided by the <a class="reference external" href="https://nvidia.github.io/cccl/unstable/python/compute.html">CUDA Core Compute Library (CCCL)</a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CuPy</span></code> - A Python library which provides GPU-accelerated versions of Numpy routines, and also a GPU-accelerated version of the <code class="docutils literal notranslate"><span class="pre">ndarray</span></code> data container.</p></li>
+</ul>
+<p><strong>Kernel Authoring Components</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">cuda.lang</span></code> - A Python Domain-specific language (DSL) for writing CUDA kernels and device functions in the SIMT programming model using a subset the of Python language.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cuda.coop</span></code> - A Python module providing device-callable (using <code class="docutils literal notranslate"><span class="pre">cuda.lang</span></code>) primitives of the <a class="reference external" href="https://nvidia.github.io/cccl/unstable/python/coop.html">CUDA Core Compute Library (CCCL)</a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cuda.tile</span></code> - A Python Domain-specific language (DSL) for writing CUDA kernels and device functions in the Tile programming model.</p></li>
+</ul>
+<p><strong>Other Components</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">cuda.pathfinder</span></code> - A utility for locating CUDA components installed in the Python environment</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cuda.bindings</span></code> - Low level Python bindings for CUDA libraries and utilities including the CUDA Driver API, CUDA Runtime API, NVRTC, NVVM, and others. <code class="docutils literal notranslate"><span class="pre">cuda.bindings</span></code> provides the same functionality available in <code class="docutils literal notranslate"><span class="pre">cuda.core</span></code> via the CUDA Driver and CUDA Runtime components. However, <code class="docutils literal notranslate"><span class="pre">cuda.bindings</span></code> provides these as Python wrappers on the C-language APIs, not native Pythonic interfaces.</p></li>
+</ul>
+<section id="using-cuda-libraries-in-python">
+<span id="intro-cuda-python-third-party-modules"></span><h3><span class="section-number">2.2.1.1. </span>Using CUDA Libraries in Python<a class="headerlink" href="#using-cuda-libraries-in-python" title="Link to this heading">#</a></h3>
+<p>CUDA C++ has a rich ecosystem of libraries which allow for GPU acceleration without the need to write kernel or GPU code directly. When CUDA C++ was introduced in 2006, there were few libraries and developers largely had to write GPU kernel code themselves. Since then, <a class="reference external" href="https://developer.nvidia.com/cuda/cuda-x-libraries">a large number of libraries</a> have been developed which allow developers to take advantage of GPU computing in C++ without writing much, if any, GPU code.</p>
+<p>The CUDA Python ecosystem has evolved from the other direction: Python libraries such as CuPy provided GPU-accelerated implementations of computations and algorithms to Python developers before the ability to write custom kernels directly using Python syntax and semantics became available. Many of these libraries provided Python bindings to GPU code implemented in CUDA C++.</p>
+<p>In the modern era of CUDA, it is almost always advisable to use GPU-accelerated libraries if they provide the necessary expressiveness for your needs. Many of these libraries provide implementations tuned by GPU computing experts. When libraries are not available or sufficient, writing GPU kernels and device functions directly is available in Python as in C++.</p>
+</section>
+<section id="scope-of-this-chapter">
+<h3><span class="section-number">2.2.1.2. </span>Scope of This Chapter<a class="headerlink" href="#scope-of-this-chapter" title="Link to this heading">#</a></h3>
+<p>While developers should prefer to use libraries when possible, the rest of this chapter introduces how to proceed when developers need to write custom GPU code in Python. This chapter covers writing and running custom Python code on the GPU in the same fashion as <a class="reference internal" href="intro-to-cuda-cpp.html#intro-applications-cpp"><span class="std std-numref">Section 2.1</span></a> does for C++, starting with how to specify a GPU kernel and then how to use the GPU-accelerated <code class="docutils literal notranslate"><span class="pre">ndarray</span></code> provided by cuPy to allocate memory on the GPU and provide communication between the CPU and GPU.</p>
+</section>
+<section id="getting-setup">
+<span id="intro-cuda-python-getting-setup"></span><h3><span class="section-number">2.2.1.3. </span>Getting Setup<a class="headerlink" href="#getting-setup" title="Link to this heading">#</a></h3>
+<p>In general, most of the CUDA Python ecosystem components are available on PyPi and can be installed using <code class="docutils literal notranslate"><span class="pre">pip</span></code> commands or any popular package manager for Python. All packages require that an up-to-date NVIDIA Driver is installed on the system. The CUDA Toolkit is generally not required to write or run applications in CUDA Python.</p>
+<p>See <a class="reference external" href="https://developer.nvidia.com/how-to-cuda-python">CUDA Python on the NVIDIA Developer Zone</a> for information about installing and configuring CUDA Python for different platforms.</p>
+</section>
+<section id="running-cuda-python-applications">
+<span id="intro-cuda-python-running"></span><h3><span class="section-number">2.2.1.4. </span>Running CUDA Python Applications<a class="headerlink" href="#running-cuda-python-applications" title="Link to this heading">#</a></h3>
+<p>CUDA Python applications, whether using CUDA-accelerated libraries or having user-written GPU code, are run in the same way as conventional Python applications. In this section, examples will always be run from a command line by invoking <code class="docutils literal notranslate"><span class="pre">python3</span></code> as shown below to execute a program called <code class="docutils literal notranslate"><span class="pre">cuda-python-app.py</span></code>.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>$<span class="w"> </span>python3<span class="w"> </span>cuda-python-app.py
+</pre></div>
+</div>
+</section>
+</section>
+<section id="simt-kernels-in-python">
+<span id="intro-cuda-python-kernels"></span><h2><span class="section-number">2.2.2. </span>SIMT Kernels in Python<a class="headerlink" href="#simt-kernels-in-python" title="Link to this heading">#</a></h2>
+<p>As mentioned in the introduction to the <a class="reference internal" href="../01-introduction/programming-model.html#programming-model"><span class="std std-ref">CUDA Programming Model</span></a>, functions which execute on the GPU which can be invoked from the host are called kernels. CUDA provides two different models: <a class="reference internal" href="../01-introduction/programming-model.html#programming-model-warps-simt"><span class="std std-ref">Single Instruction Multiple Thread (SIMT)</span></a>, and <a class="reference internal" href="../01-introduction/programming-model.html#programming-model-tile"><span class="std std-ref">CUDA tile</span></a>. SIMT kernels are written to be run by many parallel threads simultaneously. This notion is the same in CUDA Python and CUDA C++. This chapter introduces CUDA Python using SIMT kernels.</p>
+<section id="specifying-kernels">
+<span id="intro-cuda-python-specifying-kernels"></span><h3><span class="section-number">2.2.2.1. </span>Specifying Kernels<a class="headerlink" href="#specifying-kernels" title="Link to this heading">#</a></h3>
+<p>Before specifying kernels in CUDA Python, the package <code class="docutils literal notranslate"><span class="pre">numba.cuda</span></code> must be imported. This is commonly done as shown below.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="kn">import</span> <span class="n">cuda</span>
+</pre></div>
+</div>
+<p>This imports the <code class="docutils literal notranslate"><span class="pre">numba.cuda</span></code> package and allows us to use the components of the <code class="docutils literal notranslate"><span class="pre">cuda</span></code> namespace provided by that package.</p>
+<p>To specify a function as a kernel in CUDA Python, place the decorator <code class="docutils literal notranslate"><span class="pre">&#64;cuda.jit</span></code> on the line above the function definition as shown below.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="kn">import</span> <span class="n">cuda</span>
+
+<span class="nd">@cuda</span><span class="o">.</span><span class="n">jit</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">function</span><span class="p">(</span><span class="n">input_array</span><span class="p">,</span> <span class="n">output_array</span><span class="p">):</span>
+    <span class="o">...</span>
+</pre></div>
+</div>
+<p>This will cause the kernel to be JIT compiled for the active GPU the first time it is launched. The default CUDA device is used when no other GPU is specified, as is the case for the examples shown in this section.</p>
+</section>
+<section id="launching-kernels">
+<span id="intro-cuda-python-launching-kernels"></span><h3><span class="section-number">2.2.2.2. </span>Launching Kernels<a class="headerlink" href="#launching-kernels" title="Link to this heading">#</a></h3>
+<p>The number of threads that will execute a kernel are specified as part of the kernel launch.  This is called the execution configuration. Each invocation of a kernel can have a unique execution configuration, such as a different block size or number of thread blocks.</p>
+<section id="kernel-launch">
+<h4><span class="section-number">2.2.2.2.1. </span>Kernel Launch<a class="headerlink" href="#kernel-launch" title="Link to this heading">#</a></h4>
+<p>To launch a kernel, the execution configuration is placed in square braces <code class="docutils literal notranslate"><span class="pre">[</span> <span class="pre">]</span></code> after the kernel name but before the function arguments. The order of arguments is the same as in the triple chevron notation in C++ introduced in <a class="reference internal" href="intro-to-cuda-cpp.html#intro-cpp-launching-kernels-triple-chevron"><span class="std std-numref">Section 2.1.2.2.1</span></a>, specifically:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">kernel_name</span><span class="p">[</span><span class="n">number_of_thread_blocks</span><span class="p">,</span> <span class="n">threads_per_block</span><span class="p">](</span><span class="n">arguments</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The code snippet below shows how a kernel is defined and then invoked in a Python source file.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="kn">import</span> <span class="n">cuda</span>
+
+<span class="nd">@cuda</span><span class="o">.</span><span class="n">jit</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_kernel</span><span class="p">(</span><span class="nb">input</span><span class="p">,</span> <span class="n">output</span><span class="p">):</span>
+    <span class="o">...</span>
+
+<span class="c1">## launch the kernel</span>
+<span class="n">my_kernel</span><span class="p">[</span><span class="n">num_thread_blocks</span><span class="p">,</span> <span class="n">threads_per_block</span><span class="p">](</span><span class="n">in_array</span><span class="p">,</span> <span class="n">out_array</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>There is a limit to the number of threads per block, since all threads of a block reside on the same streaming multiprocessor (SM) and must share the resources of the SM. On current GPUs, a thread block may contain up to 1024 threads. If resources allow, more than one thread block can be scheduled on an SM simultaneously.</p>
+</section>
+<section id="multi-dimension-grids-and-thread-blocks">
+<span id="intro-cuda-python-multi-dimensional-grid-blocks"></span><h4><span class="section-number">2.2.2.2.2. </span>Multi-Dimension Grids and Thread Blocks<a class="headerlink" href="#multi-dimension-grids-and-thread-blocks" title="Link to this heading">#</a></h4>
+<p>Thread blocks and the grid of thread blocks can be 1, 2, or 3-dimensional in CUDA. When the grid or thread block is one dimensional, an integer can be used when specifying the execution configuration of a kernel launch. When the thread block or grid is 2 or 3-dimensional, a two or three dimensional tuple is used as shown below for a 2D grid and thread block launch, where <code class="docutils literal notranslate"><span class="pre">gridX</span></code> and <code class="docutils literal notranslate"><span class="pre">gridY</span></code> are the x and y dimensions of the grid, and <code class="docutils literal notranslate"><span class="pre">blockX</span></code> and <code class="docutils literal notranslate"><span class="pre">blockY</span></code> are the x and y dimensions of each thread block within the grid.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="kn">import</span> <span class="n">cuda</span>
+
+<span class="nd">@cuda</span><span class="o">.</span><span class="n">jit</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">function</span><span class="p">(</span><span class="nb">input</span><span class="p">,</span> <span class="n">output</span><span class="p">):</span>
+    <span class="o">...</span>
+
+<span class="c1">## launch the kernel</span>
+<span class="n">function</span><span class="p">[(</span><span class="n">gridX</span><span class="p">,</span> <span class="n">gridY</span><span class="p">),</span> <span class="p">(</span><span class="n">blockX</span><span class="p">,</span> <span class="n">blockY</span><span class="p">)](</span><span class="n">in_array</span><span class="p">,</span> <span class="n">out_array</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="thread-and-grid-index-intrinsics">
+<span id="intro-cuda-python-thread-indexing"></span><h3><span class="section-number">2.2.2.3. </span>Thread and Grid Index Intrinsics<a class="headerlink" href="#thread-and-grid-index-intrinsics" title="Link to this heading">#</a></h3>
+<p><a class="reference internal" href="../01-introduction/programming-model.html#programming-model-threads-grids"><span class="std std-numref">Section 1.2.2.1</span></a> introduced threads and grids, and <a class="reference internal" href="#intro-cuda-python-launching-kernels"><span class="std std-numref">Section 2.2.2.2</span></a> showed how to specify the grid and thread block size for a kernel launch. Within a kernel, each thread can access the parameters of the execution configuration as well as the thread’s index and thread block index within the grid.</p>
+<p>The following variables can be accessed from within a kernel function to determine a thread’s identity:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">cuda.threadIdx.[xyz]</span></code> gives the index of a thread within its thread block. Each thread in a thread block will have a different index.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cuda.blockDim.[xyz]</span></code> gives the dimensions of the thread block, which was specified in the execution configuration of the kernel launch.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cuda.blockIdx.[xyz]</span></code> gives the index of a thread block within the grid. Each thread block will have a different index.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cuda.gridDim.[xyz]</span></code> gives the dimensions of the grid, which was specified in the execution configuration when the kernel was launched.</p></li>
+</ul>
+<p>Each of these variables is a 3-component vector with a <code class="docutils literal notranslate"><span class="pre">.x</span></code>, <code class="docutils literal notranslate"><span class="pre">.y</span></code>, and <code class="docutils literal notranslate"><span class="pre">.z</span></code> member. If a dimension is not specified in the execution configuration at kernel launch, it defaults to a value of 1 for dimensions and 0 for indices.</p>
+<p><code class="docutils literal notranslate"><span class="pre">cuda.threadIdx</span></code> and <code class="docutils literal notranslate"><span class="pre">cuda.blockIdx</span></code> are zero indexed. That is, <code class="docutils literal notranslate"><span class="pre">cuda.threadIdx.x</span></code> will take on values from 0 up to and including <code class="docutils literal notranslate"><span class="pre">cuda.blockDim.x</span> <span class="pre">-</span> <span class="pre">1</span></code>. <code class="docutils literal notranslate"><span class="pre">.y</span></code> and <code class="docutils literal notranslate"><span class="pre">.z</span></code> operate the same in their respective dimensions.</p>
+<p>The code for a simple vector addition kernel, which adds two vectors together element-wise, is shown below. This function takes three arrays, <code class="docutils literal notranslate"><span class="pre">A</span></code>, <code class="docutils literal notranslate"><span class="pre">B</span></code>, and <code class="docutils literal notranslate"><span class="pre">C</span></code> to implement an element-wise vector addition <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">=</span> <span class="pre">A</span> <span class="pre">+</span> <span class="pre">B</span></code></p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># C = A + B vector addition</span>
+<span class="nd">@cuda</span><span class="o">.</span><span class="n">jit</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">vecadd</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">C</span><span class="p">):</span>
+    <span class="n">idx</span> <span class="o">=</span> <span class="n">cuda</span><span class="o">.</span><span class="n">threadIdx</span><span class="o">.</span><span class="n">x</span> <span class="o">+</span> <span class="n">cuda</span><span class="o">.</span><span class="n">blockIdx</span><span class="o">.</span><span class="n">x</span> <span class="o">*</span> <span class="n">cuda</span><span class="o">.</span><span class="n">blockDim</span><span class="o">.</span><span class="n">x</span>
+    <span class="n">C</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">A</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">+</span> <span class="n">B</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>
+</pre></div>
+</div>
+<p>The kernel begins by calculating the unique index of the thread in the grid. This kernel assumes it is being launched with 1-dimensional thread blocks in a 1-dimensional grid. The <code class="docutils literal notranslate"><span class="pre">idx</span></code> variable is a unique index from 0 to <code class="docutils literal notranslate"><span class="pre">N-1</span></code>, where N is the total number of threads in the grid, that is, <code class="docutils literal notranslate"><span class="pre">N</span> <span class="pre">=</span> <span class="pre">cuda.gridDim.x</span> <span class="pre">*</span> <span class="pre">cuda.blockDim.x</span></code>.</p>
+<p>The pattern for computing the thread index as shown in the code block above is so common, Numba provides a shorthand syntax for this operation: <code class="docutils literal notranslate"><span class="pre">cuda.grid(n)</span></code>, where <code class="docutils literal notranslate"><span class="pre">n</span></code> is the number of dimensions. In the example above, the line</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">idx</span> <span class="o">=</span> <span class="n">cuda</span><span class="o">.</span><span class="n">threadIdx</span><span class="o">.</span><span class="n">x</span> <span class="o">+</span> <span class="n">cuda</span><span class="o">.</span><span class="n">blockIdx</span><span class="o">.</span><span class="n">x</span> <span class="o">*</span> <span class="n">cuda</span><span class="o">.</span><span class="n">blockDim</span><span class="o">.</span><span class="n">x</span>
+</pre></div>
+</div>
+<p>can be replaced by the much simpler</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">idx</span> <span class="o">=</span> <span class="n">cuda</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>One notable aspect of this kernel is that it does not check for out-of-bounds access to <code class="docutils literal notranslate"><span class="pre">A</span></code>, <code class="docutils literal notranslate"><span class="pre">B</span></code>, or <code class="docutils literal notranslate"><span class="pre">C</span></code>. In this chapter, we assume that these are <code class="docutils literal notranslate"><span class="pre">ndarrays</span></code> created by cuPy, which will be introduced shortly in <a class="reference internal" href="#intro-cuda-python-ndarray"><span class="std std-numref">Section 2.2.3.3</span></a>. When using cuPy <code class="docutils literal notranslate"><span class="pre">ndarrays</span></code>, bounds checking is implicitly implemented by the array type.</p>
+</section>
+</section>
+<section id="memory-in-gpu-computing">
+<span id="intro-cuda-python-memory"></span><h2><span class="section-number">2.2.3. </span>Memory in GPU computing<a class="headerlink" href="#memory-in-gpu-computing" title="Link to this heading">#</a></h2>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Python packages like cuPy and others perform GPU memory management by directly using CUDA C++ APIs, such as those covered in <a class="reference internal" href="intro-to-cuda-cpp.html#intro-cpp-explicit-memory-management"><span class="std std-numref">Section 2.1.3.2</span></a>. Multiple Python packages provide wrappers and utilities for controlling GPU memory allocation. In this guide, only cuPy will be covered. The concepts are similar for most packages, and most behave in similar fashion to their C++ counterparts except where noted.</p>
+</div>
+<p>As introduced in <a class="reference internal" href="../01-introduction/programming-model.html#programming-model-memory"><span class="std std-numref">Section 1.2.3</span></a>, the GPU has an attached DRAM. Data arrays which will be used in kernels generally need to be in the GPU’s DRAM before they are accessed from the kernel. In Python, controlling the location of data in memory, i.e. moving data between the CPU and GPU, is the responsibility of the programmer. This is the same situation as explicit memory management in C++, as introduced in <a class="reference internal" href="intro-to-cuda-cpp.html#intro-cpp-explicit-memory-management"><span class="std std-numref">Section 2.1.3.2</span></a>.</p>
+<section id="instantiating-arrays-on-the-gpu">
+<h3><span class="section-number">2.2.3.1. </span>Instantiating arrays on the GPU<a class="headerlink" href="#instantiating-arrays-on-the-gpu" title="Link to this heading">#</a></h3>
+<p>CuPy provides functions to create <code class="docutils literal notranslate"><span class="pre">ndarray</span></code> objects of a specified type and dimension on the GPU and also to copy data between the CPU and GPU. Many of the functions in cuPy have similar function signatures to functions for creating <code class="docutils literal notranslate"><span class="pre">ndarrays</span></code> in Numpy. The following shows a few examples of how to create and fill arrays in GPU memory using CuPy.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">cupy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cp</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1">## create a matrix of zeros on the GPU</span>
+<span class="c1">## when a datatype is not specified, float32 is used by default</span>
+<span class="n">A_device</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">1024</span><span class="p">,</span> <span class="mi">1024</span><span class="p">))</span>
+
+<span class="c1">## create an array of 2^20 random doubles on the GPU</span>
+<span class="n">B_device</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">rand</span><span class="o">.</span><span class="n">random</span><span class="p">((</span><span class="mi">2</span><span class="o">**</span><span class="mi">20</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">double</span><span class="p">)</span>
+
+<span class="c1">## create an array of zeroes with the same shape and datatype as an existing array</span>
+<span class="n">C_device</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">A</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="copying-arrays-between-the-host-and-gpu-memory">
+<h3><span class="section-number">2.2.3.2. </span>Copying Arrays between the Host and GPU memory<a class="headerlink" href="#copying-arrays-between-the-host-and-gpu-memory" title="Link to this heading">#</a></h3>
+<p>CuPy can also be used to copy data from Numpy <code class="docutils literal notranslate"><span class="pre">ndarrays</span></code> which reside in CPU memory to CuPy arrays which reside in GPU memory.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">cupy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cp</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1">## Create an array in host memory</span>
+<span class="n">A_host</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">1024</span><span class="p">,</span> <span class="mi">1024</span><span class="p">))</span>
+<span class="c1">## Copy the array to the GPU</span>
+<span class="n">A_device</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">A_host</span><span class="p">)</span>
+
+<span class="c1">## Create an array in GPU memory</span>
+<span class="n">B_device</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">rand</span><span class="o">.</span><span class="n">random</span><span class="p">((</span><span class="mi">1024</span><span class="p">,</span> <span class="mi">1024</span><span class="p">))</span>
+<span class="c1">## copy the array to host memory</span>
+<span class="n">B_host</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">asnumpy</span><span class="p">(</span><span class="n">B_device</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="the-ndarray-object-type">
+<span id="intro-cuda-python-ndarray"></span><h3><span class="section-number">2.2.3.3. </span>The ndarray object type<a class="headerlink" href="#the-ndarray-object-type" title="Link to this heading">#</a></h3>
+<p>The <code class="docutils literal notranslate"><span class="pre">ndarray</span></code> objects shown in the previous section exist either in the host memory or in the GPU memory, but not both. Passing arrays which reside on the host as arguments to kernels will result in an error. Passing arrays which reside in GPU memory to normal Python functions, i.e. not kernels, will also result in an error. CuPy does not implicitly perform the copies between CPU and GPU because they can be expensive and excessive data copying can hurt performance. As a result, CuPy requires the programmer to be intentional about when data is copied between CPU and GPU.</p>
+<p>One advantage of using the <code class="docutils literal notranslate"><span class="pre">ndarray</span></code> type in GPU kernels is that the array carries with it the extents of its dimensions. As shown in <a class="reference internal" href="#intro-cuda-python-thread-indexing"><span class="std std-numref">Section 2.2.2.3</span></a>, boundary checking is done automatically and the kernel code does not need to check for out-of-bounds access when the total number of threads needed is slightly less than the total size of the execution block or grid.</p>
+</section>
+</section>
+<section id="synchronizing-the-cpu-and-the-gpu">
+<span id="intro-cuda-python-synchronization"></span><h2><span class="section-number">2.2.4. </span>Synchronizing the CPU and the GPU<a class="headerlink" href="#synchronizing-the-cpu-and-the-gpu" title="Link to this heading">#</a></h2>
+<p>Like C++, kernel launches in CUDA Python are asynchronous with respect to the host thread. That is, the host code proceeds executing on the CPU after a kernel launch without any guarantee that the kernel has completed or even started executing. In order to guarantee that GPU kernels have completed executing, the host thread must perform some form of synchronization with the GPU.</p>
+<p>The simplest form of synchronization is to synchronize the entire GPU. This device-wide synchronization is an operation provided by the CUDA driver and is exposed to Python by both cuPy and numba.cuda as the method <code class="docutils literal notranslate"><span class="pre">synchronize()</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">cupy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cp</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="kn">import</span> <span class="n">cuda</span>
+
+<span class="o">..</span>
+
+<span class="c1">## Wait on host thread for all pending GPU work to complete</span>
+<span class="c1">## this uses the interface provided by cupy</span>
+<span class="n">cp</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+
+<span class="c1">## Wait on host thread for all pending GPU work to complete</span>
+<span class="c1">## this uses the interface provided by numba.cuda</span>
+<span class="n">cuda</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Device-wide synchronization waits on the host thread until all previously issued work on the GPU has completed. Finer-grain synchronization is available using CUDA streams as described in <a class="reference internal" href="asynchronous-execution.html#asynchronous-execution"><span class="std std-numref">Section 2.5</span></a>. In Python, when using streams, recommended practice is to use <cite>cuda.core</cite> to create CUDA streams and perform synchronization only with specific streams as needed.</p>
+</section>
+<section id="putting-it-all-together">
+<span id="intro-cuda-python-putting-it-all-together"></span><h2><span class="section-number">2.2.5. </span>Putting it All Together<a class="headerlink" href="#putting-it-all-together" title="Link to this heading">#</a></h2>
+<p>The ubiquitous first GPU kernel to perform parallel vector addition is shown in its Python form in the source listing below.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="kn">import</span> <span class="n">cuda</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">cupy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cp</span>
+
+
+<span class="c1">## Defines a CUDA kernel to perform C = A + B vector addition</span>
+<span class="nd">@cuda</span><span class="o">.</span><span class="n">jit</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">vecadd</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">C</span><span class="p">):</span>
+    <span class="n">work_index</span> <span class="o">=</span> <span class="n">cuda</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">C</span><span class="p">[</span><span class="n">work_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">A</span><span class="p">[</span><span class="n">work_index</span><span class="p">]</span> <span class="o">+</span> <span class="n">B</span><span class="p">[</span><span class="n">work_index</span><span class="p">]</span>
+
+
+<span class="c1"># note that vector size is not a power of 2 nor a multiple of the block_size defined below</span>
+<span class="n">vector_size</span> <span class="o">=</span> <span class="mi">2</span><span class="o">**</span><span class="mi">24</span> <span class="o">+</span> <span class="mi">11</span>
+
+<span class="n">device</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">Device</span><span class="p">()</span>
+<span class="c1">## Create device arrays of uniform random float32 values as input, and an array of zeros </span>
+<span class="c1">## as the result vector</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">vector_size</span><span class="p">)</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">vector_size</span><span class="p">)</span>
+<span class="n">c</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+
+<span class="n">block_size</span> <span class="o">=</span> <span class="mi">256</span>
+<span class="n">grid_size</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">vector_size</span><span class="o">/</span><span class="n">block_size</span><span class="p">))</span>
+<span class="n">vecadd</span><span class="p">[</span><span class="n">grid_size</span><span class="p">,</span> <span class="n">block_size</span><span class="p">](</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span>
+
+<span class="c1">## synchronize the CPU thread and the GPU to ensure that the kernel has completed</span>
+<span class="c1">## this is included to illustrate good practices, even though the copy below would implicitly wait for</span>
+<span class="c1">## the kernel to complete</span>
+<span class="n">device</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+
+<span class="c1">## Copy all 3 arrays to the CPU as ndarrays</span>
+<span class="n">a_np</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">asnumpy</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+<span class="n">b_np</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">asnumpy</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+<span class="n">c_np</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">asnumpy</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+
+<span class="c1">## Perform the copy on the CPU to verify the answer</span>
+<span class="n">expected</span> <span class="o">=</span> <span class="n">a_np</span> <span class="o">+</span> <span class="n">b_np</span>
+
+<span class="c1">## Test that the answer is correct, within floating point epsilon</span>
+<span class="n">np</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_array_almost_equal</span><span class="p">(</span><span class="n">c_np</span><span class="p">,</span> <span class="n">expected</span><span class="p">)</span>
+
+<span class="c1">## The assert will print diagnostics and abort</span>
+<span class="c1">## so this only prints if the assertion passes</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Test succeeded&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>In this example, the <code class="docutils literal notranslate"><span class="pre">A</span></code> and <code class="docutils literal notranslate"><span class="pre">B</span></code> input arrays are created and initialized to random values on the GPU by CuPy. They are copied to the CPU at the end of the code only so that the CPU can perform the vector addition as well and verify that the CPU and GPU answers match.</p>
+</section>
+<section id="error-checking-in-cuda-python">
+<span id="intro-cuda-python-error-checking"></span><h2><span class="section-number">2.2.6. </span>Error Checking in CUDA Python<a class="headerlink" href="#error-checking-in-cuda-python" title="Link to this heading">#</a></h2>
+<p>Any operation that affects the GPU, from memory allocation and copies to kernel launches can potentially cause an error condition to arise. As illustrated in <a class="reference internal" href="intro-to-cuda-cpp.html#intro-cpp-error-checking"><span class="std std-numref">Section 2.1.7</span></a> for C++, making sure that errors have not occurred in the course of interacting with the GPU is best practice.</p>
+<p>In Python, CUDA errors throw exceptions which will terminate the program if they are not caught. The exceptions can be caught using normal Python syntax. The example below shows the same vector add as above, but with an error intentionally added: the number of threads per block, 2048, is larger than any current GPU can run. This will cause the kernel to fail to launch, and throw an exception, which this code will catch.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="kn">import</span> <span class="n">cuda</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">cupy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cp</span>
+
+
+<span class="c1">## Defines a CUDA kernel to perform C = A + B vector addition</span>
+<span class="nd">@cuda</span><span class="o">.</span><span class="n">jit</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">vecadd</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">C</span><span class="p">):</span>
+    <span class="n">work_index</span> <span class="o">=</span> <span class="n">cuda</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">C</span><span class="p">[</span><span class="n">work_index</span><span class="p">]</span> <span class="o">=</span> <span class="n">A</span><span class="p">[</span><span class="n">work_index</span><span class="p">]</span> <span class="o">+</span> <span class="n">B</span><span class="p">[</span><span class="n">work_index</span><span class="p">]</span>
+
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">vector_size</span> <span class="o">=</span> <span class="mi">2</span><span class="o">**</span><span class="mi">24</span> <span class="o">+</span> <span class="mi">11</span>
+
+    <span class="n">device</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">Device</span><span class="p">()</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">vector_size</span><span class="p">)</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">vector_size</span><span class="p">)</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+
+    <span class="c1">## this block size is too large for any current GPUs</span>
+    <span class="n">block_size</span> <span class="o">=</span> <span class="mi">2048</span>
+    <span class="n">grid_size</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">vector_size</span><span class="o">/</span><span class="n">block_size</span><span class="p">))</span>
+    <span class="c1"># Error: launching kernel with invalid block size</span>
+    <span class="n">vecadd</span><span class="p">[</span><span class="n">grid_size</span><span class="p">,</span> <span class="n">block_size</span><span class="p">](</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span>
+
+    <span class="n">device</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Test did not encounter any errors&quot;</span><span class="p">)</span>
+
+<span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Exception occurred: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Running this code causes the error to be caught and displayed as shown below:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>$<span class="w"> </span>python3<span class="w"> </span>vecadd_error.py
+Exception<span class="w"> </span>occurred:<span class="w"> </span>CUDA_ERROR_INVALID_VALUE:<span class="w"> </span>This<span class="w"> </span>indicates<span class="w"> </span>that<span class="w"> </span>one<span class="w"> </span>or<span class="w"> </span>more<span class="w"> </span>of<span class="w"> </span>the<span class="w"> </span>parameters<span class="w"> </span>passed<span class="w"> </span>to<span class="w"> </span>the<span class="w"> </span>API<span class="w"> </span>call<span class="w"> </span>is<span class="w"> </span>not<span class="w"> </span>within<span class="w"> </span>an<span class="w"> </span>acceptable<span class="w"> </span>range<span class="w"> </span>of<span class="w"> </span>values.
+</pre></div>
+</div>
+<p>The program exits normally having caught the exception. If this code was run without the <code class="docutils literal notranslate"><span class="pre">try:</span></code> and <code class="docutils literal notranslate"><span class="pre">except:</span></code>, it would exit abnormally and dump a traceback to the console which should show the same error.</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="intro-to-cuda-cpp.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title"><span class="section-number">2.1. </span>Intro to CUDA C++</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="writing-cuda-kernels.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title"><span class="section-number">2.3. </span>Writing SIMT Kernels</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+
+
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav class="bd-toc-nav page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cuda-python-ecosystem">2.2.1. CUDA Python Ecosystem</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#using-cuda-libraries-in-python">2.2.1.1. Using CUDA Libraries in Python</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#scope-of-this-chapter">2.2.1.2. Scope of This Chapter</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#getting-setup">2.2.1.3. Getting Setup</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#running-cuda-python-applications">2.2.1.4. Running CUDA Python Applications</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#simt-kernels-in-python">2.2.2. SIMT Kernels in Python</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#specifying-kernels">2.2.2.1. Specifying Kernels</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#launching-kernels">2.2.2.2. Launching Kernels</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#kernel-launch">2.2.2.2.1. Kernel Launch</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#multi-dimension-grids-and-thread-blocks">2.2.2.2.2. Multi-Dimension Grids and Thread Blocks</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#thread-and-grid-index-intrinsics">2.2.2.3. Thread and Grid Index Intrinsics</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#memory-in-gpu-computing">2.2.3. Memory in GPU computing</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#instantiating-arrays-on-the-gpu">2.2.3.1. Instantiating arrays on the GPU</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#copying-arrays-between-the-host-and-gpu-memory">2.2.3.2. Copying Arrays between the Host and GPU memory</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-ndarray-object-type">2.2.3.3. The ndarray object type</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#synchronizing-the-cpu-and-the-gpu">2.2.4. Synchronizing the CPU and the GPU</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#putting-it-all-together">2.2.5. Putting it All Together</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#error-checking-in-cuda-python">2.2.6. Error Checking in CUDA Python</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf"></script>
+
+
+<script type="text/javascript">if (typeof _satellite !== "undefined") {_satellite.pageBottom();}</script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+<a class="footer-brand logo" href="https://www.nvidia.com">
+  <img src="../_static/nvidia-logo-horiz-rgb-1c-blk-for-screen.svg" class="logo__image only-light" alt="NVIDIA"/>
+  <img src="../_static/nvidia-logo-horiz-rgb-1c-wht-for-screen.svg" class="logo__image only-dark" alt="NVIDIA"/>
+</a></div>
+      
+        <div class="footer-item">
+
+<div class="footer-links">
+  
+  
+  <a class="external" href="https://www.nvidia.com/en-us/about-nvidia/privacy-policy/">Privacy Policy</a>
+   | 
+  
+  
+  
+  <a class="external" href="https://www.nvidia.com/en-us/about-nvidia/privacy-center/">Your Privacy Choices</a>
+   | 
+  
+  
+  
+  <a class="external" href="https://www.nvidia.com/en-us/about-nvidia/terms-of-service/">Terms of Service</a>
+   | 
+  
+  
+  
+  <a class="external" href="https://www.nvidia.com/en-us/about-nvidia/accessibility/">Accessibility</a>
+   | 
+  
+  
+  
+  <a class="external" href="https://www.nvidia.com/en-us/about-nvidia/company-policies/">Corporate Policies</a>
+   | 
+  
+  
+  
+  <a class="external" href="https://www.nvidia.com/en-us/product-security/">Product Security</a>
+   | 
+  
+  
+  
+  <a class="external" href="https://www.nvidia.com/en-us/contact/">Contact</a>
+  
+  
+  
+</div>
+</div>
+      
+        <div class="footer-item">
+
+
+
+
+  <p class="copyright">
+    
+      Copyright © 2007-2026, NVIDIA Corporation &amp; affiliates. All rights reserved.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item"><p class="last-updated">
+  Last updated on Oct 31, 2026.
+  <br/>
+</p></div>
+      
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+  </body>
+</html>

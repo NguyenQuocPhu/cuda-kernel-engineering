@@ -1,0 +1,36 @@
+{
+  "source_url": "https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/cuda-platform.html",
+  "guide": "CUDA Programming Guide",
+  "version": "13.5",
+  "section": "1.3",
+  "title": "The CUDA platform",
+  "fetched_at": "2026-11-22",
+  "language": "en",
+  "files": {
+    "raw_html": "data/source.html",
+    "clean_text": "data/source.md",
+    "extra_context_html": "data/programming-model.html"
+  },
+  "images": [
+    {
+      "file": "images/fatbin.png",
+      "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/_images/fatbin.png",
+      "figure": "Figure 10",
+      "caption": "Binary of an executable or library containing CPU code and a fatbin with multiple cubins and PTX."
+    },
+    {
+      "file": "images/gpu-cpu-system-diagram.png",
+      "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/_images/gpu-cpu-system-diagram.png",
+      "context": "Programming Model (section 1.2)"
+    },
+    {
+      "file": "images/grid-of-thread-blocks.png",
+      "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/_images/grid-of-thread-blocks.png",
+      "context": "Programming Model (section 1.2)"
+    }
+  ],
+  "web_images": [
+    "images/web/gpu-cpu-system-diagram.png",
+    "images/web/grid-of-thread-blocks.png"
+  ]
+}

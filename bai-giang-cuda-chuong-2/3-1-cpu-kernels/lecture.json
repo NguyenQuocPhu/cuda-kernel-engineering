@@ -1,0 +1,25 @@
+{
+  "section": "3.1",
+  "title": "Kernel trên CPU",
+  "heroTitle": "Kernel trên<br> <span class=\"accent\">CPU</span>",
+  "heroSub": "SIMD AVX2, cache, OpenMP — viết lại bậc thang matmul của GPU cho CPU, và đo tốc độ decode LLM trên chính laptop của bạn.",
+  "kicker": "LỘ TRÌNH THỰC CHIẾN · CHƯƠNG 3",
+  "watermark": "3.1",
+  "brand": "Chương 3 · 3.1 Kernel CPU",
+  "duration": "120",
+  "plateCode": "_mm256_fmadd_ps",
+  "plateLabel": "AVX2 FMA",
+  "index": 1,
+  "total": 2,
+  "courseHref": "../index.html",
+  "courseLabel": "Chương 3 · Từ GPU sang CPU và quantization",
+  "prev": {
+    "title": "2.8 Nhân ma trận và Roofline",
+    "href": "../2-8-matmul-roofline/index.html"
+  },
+  "next": {
+    "title": "3.2 Quantization kernel",
+    "href": "../3-2-quantization/index.html"
+  },
+  "figureClasses": {}
+}

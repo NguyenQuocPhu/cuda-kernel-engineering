@@ -1,0 +1,7 @@
+{
+  "common.cuh": "35ac85cb741e8e4d97b67e64336191d6a28af253",
+  "cpu_common.h": "bfa11c6ddcbdef673d5368be39684ec3faa7cbee",
+  "lab1_memory.cpp": "3642dc50346d86bb1e8bed94b18d42bfa671d7bd",
+  "lab2_cpu_matmul.cpp": "249417ebbb326d5fc74f4718067bd67d6de771ed",
+  "lab3_cpu_gemv.cpp": "afdeb7ae3936a3bc035e92e9e7e0e22899e0ef68"
+}

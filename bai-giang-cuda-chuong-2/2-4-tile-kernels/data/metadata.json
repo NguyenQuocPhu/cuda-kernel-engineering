@@ -1,0 +1,19 @@
+{
+  "source_url": "https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-tile-kernels.html",
+  "guide": "CUDA Programming Guide",
+  "version": "13.5",
+  "section": "2.4",
+  "title": "Writing Tile Kernels",
+  "fetched_at": "2026-11-22",
+  "files": {
+    "raw_html": "data/source.html",
+    "clean_text": "data/source.txt"
+  },
+  "images": [
+    {
+      "file": "images/cutile-tile-space-indexing.png",
+      "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/_images/cutile-tile-space-indexing.png",
+      "caption": "Tile-space indexing for a partition view."
+    }
+  ]
+}

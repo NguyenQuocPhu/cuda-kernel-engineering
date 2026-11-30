@@ -1,0 +1,26 @@
+{
+  "section": "3.2",
+  "title": "Quantization kernel",
+  "heroTitle": "Quantization<br> <span class=\"accent\">kernel</span>",
+  "heroSub": "Q8, Q4, int8 dot product trên AVX2 và __dp4a — và vì sao model đã nén lại có thể chạy chậm hơn cả model gốc trên CPU.",
+  "kicker": "LỘ TRÌNH THỰC CHIẾN · CHƯƠNG 3",
+  "watermark": "3.2",
+  "brand": "Chương 3 · 3.2 Quantization",
+  "duration": "90",
+  "plateCode": "__dp4a(a, b, c)",
+  "plateLabel": "INT8 DOT",
+  "index": 2,
+  "total": 2,
+  "courseHref": "../index.html",
+  "courseLabel": "Chương 3 · Từ GPU sang CPU và quantization",
+  "prev": {
+    "title": "3.1 Kernel trên CPU",
+    "href": "../3-1-cpu-kernels/index.html"
+  },
+  "next": {
+    "title": "Project: mini-LLM engine",
+    "href": "../project-minillm/README.md"
+  },
+  "nextLabel": "Làm product",
+  "figureClasses": {}
+}

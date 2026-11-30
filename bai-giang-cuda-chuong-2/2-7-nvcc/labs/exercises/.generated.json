@@ -1,0 +1,9 @@
+{
+  "common.cuh": "35ac85cb741e8e4d97b67e64336191d6a28af253",
+  "cpu_common.h": "bfa11c6ddcbdef673d5368be39684ec3faa7cbee",
+  "lab1_flags.cu": "2504b3808d750d01c1b5a37d89c544d311bb8c72",
+  "lab2_sepcomp/act.cu": "a231ec4dd13989343c156bf030946556d433f602",
+  "lab2_sepcomp/act.cuh": "303ad7c714c1c29f79dfaaa2d30f2bc951514239",
+  "lab2_sepcomp/build.ps1": "55f0abaec1a40e9b09ac01f81abbb647fa318dab",
+  "lab2_sepcomp/main.cu": "611787c66000750623b3ca3b878db8cd63206793"
+}

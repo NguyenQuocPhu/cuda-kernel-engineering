@@ -1,0 +1,25 @@
+{
+  "section": "2.8",
+  "title": "Nhân ma trận và Roofline",
+  "heroTitle": "Nhân ma trận<br> <span class=\"accent\">& Roofline</span>",
+  "heroSub": "Arithmetic intensity, roofline, SGEMM từ 24 GFLOP/s tới ngang cuBLAS, và GEMV — phép toán quyết định tốc độ sinh token của LLM.",
+  "kicker": "LỘ TRÌNH THỰC CHIẾN · BÀI MỚI",
+  "watermark": "2.8",
+  "brand": "Chương 2 · 2.8 Matmul & Roofline",
+  "duration": "120",
+  "plateCode": "min(π, AI·β)",
+  "plateLabel": "ROOFLINE",
+  "index": 8,
+  "total": 8,
+  "courseHref": "../index.html",
+  "courseLabel": "Chương 2 · Lập trình GPU trong CUDA",
+  "prev": {
+    "title": "2.7 NVCC và công cụ biên dịch",
+    "href": "../2-7-nvcc/index.html"
+  },
+  "next": {
+    "title": "3.1 Kernel trên CPU",
+    "href": "../3-1-cpu-kernels/index.html"
+  },
+  "figureClasses": {}
+}

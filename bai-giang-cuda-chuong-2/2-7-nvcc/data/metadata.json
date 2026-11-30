@@ -1,0 +1,24 @@
+{
+  "source_url": "https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/nvcc.html",
+  "guide": "CUDA Programming Guide",
+  "version": "13.5",
+  "section": "2.7",
+  "title": "NVCC: The NVIDIA CUDA Compiler",
+  "fetched_at": "2026-11-22",
+  "files": {
+    "raw_html": "data/source.html",
+    "clean_text": "data/source.txt"
+  },
+  "images": [
+    {
+      "file": "images/nvcc-flow.png",
+      "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/_images/nvcc-flow.png",
+      "caption": "NVCC basic compilation workflow."
+    },
+    {
+      "file": "images/nvcc-flow-multi-archs.png",
+      "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/_images/nvcc-flow-multi-archs.png",
+      "caption": "NVCC workflow with multiple PTX and cubin architectures."
+    }
+  ]
+}

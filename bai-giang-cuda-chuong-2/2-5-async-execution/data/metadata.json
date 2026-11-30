@@ -1,0 +1,19 @@
+{
+  "source_url": "https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/asynchronous-execution.html",
+  "guide": "CUDA Programming Guide",
+  "version": "13.5",
+  "section": "2.5",
+  "title": "Asynchronous Execution",
+  "fetched_at": "2026-11-22",
+  "files": {
+    "raw_html": "data/source.html",
+    "clean_text": "data/source.txt"
+  },
+  "images": [
+    {
+      "file": "images/cuda_streams.png",
+      "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/_images/cuda_streams.png",
+      "caption": "Asynchronous concurrent execution with CUDA streams."
+    }
+  ]
+}

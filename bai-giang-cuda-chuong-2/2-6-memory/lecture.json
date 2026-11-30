@@ -1,0 +1,27 @@
+{
+  "section": "2.6",
+  "title": "Bộ nhớ hợp nhất và hệ thống",
+  "heroTitle": "Bộ nhớ<br> <span class=\"accent\">hợp nhất</span>",
+  "heroSub": "Unified Virtual Address Space, Unified Memory, ATS/HMM, page-locked và mapped memory — chọn đúng nơi dữ liệu sống.",
+  "kicker": "NVIDIA CUDA PROGRAMMING GUIDE · §2.6",
+  "watermark": "2.6",
+  "brand": "Chương 2 · 2.6 Bộ nhớ",
+  "duration": "90",
+  "plateCode": "cudaMallocManaged(&ptr, bytes);",
+  "plateLabel": "UNIFIED MEMORY",
+  "index": 6,
+  "total": 8,
+  "courseHref": "../index.html",
+  "courseLabel": "Chương 2 · Lập trình GPU trong CUDA",
+  "prev": {
+    "title": "2.5 Thực thi bất đồng bộ",
+    "href": "../2-5-async-execution/index.html"
+  },
+  "next": {
+    "title": "2.7 NVCC và công cụ biên dịch",
+    "href": "../2-7-nvcc/index.html"
+  },
+  "figureClasses": {
+    "unified-memory-explainer.png": "figure--wide"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "section": "2.2",
+  "title": "CUDA Python nhập môn",
+  "heroTitle": "CUDA <span class=\"accent\">Python</span><br>nhập môn",
+  "heroSub": "Viết kernel GPU bằng Python với Numba CUDA và CuPy — cùng mô hình thread, nhưng không cần C++.",
+  "kicker": "NVIDIA CUDA PROGRAMMING GUIDE · §2.2",
+  "watermark": "2.2",
+  "brand": "Chương 2 · 2.2 CUDA Python",
+  "duration": "75",
+  "plateCode": "vecadd[grid_size, block_size](a, b, c)",
+  "plateLabel": "PYTHON LAUNCH",
+  "index": 2,
+  "total": 8,
+  "courseHref": "../index.html",
+  "courseLabel": "Chương 2 · Lập trình GPU trong CUDA",
+  "prev": {
+    "title": "2.1 CUDA C++ nhập môn",
+    "href": "../2-1-intro-cuda-cpp/index.html"
+  },
+  "next": {
+    "title": "2.3 Viết kernel SIMT",
+    "href": "../2-3-simt-kernels/index.html"
+  }
+}

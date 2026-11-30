@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab runner</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/lab-runner.css">
+<style>
+  :root {
+    --green: #76b900; --green-ink: #415c0b; --acid: #c4ea72; --ink: #171811; --muted: #6d6e5f;
+    --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  }
+  body { margin: 0; background: #0b0d08; color: #e7e9dc; font-family: var(--font-sans); }
+  .top { display: flex; gap: 16px; align-items: baseline; padding: 14px 16px 0; font-size: 0.9rem; }
+  .top a { color: var(--acid); }
+  .top .muted { color: #9a9e8a; }
+  #lr-mount .lr-hint { padding: 16px; color: #c9ccb9; }
+  #lr-mount code { color: var(--acid); }
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="../index.html">← Mục lục chương</a>
+  <span class="muted">Ctrl+S lưu · Ctrl+Enter lưu và chạy · bài làm lưu thẳng vào <code>exercises/</code> trên máy bạn</span>
+</div>
+<div id="lr-mount" data-lectures='[
+  ["2-1-intro-cuda-cpp", "2.1 CUDA C++ nhập môn"],
+  ["2-2-intro-cuda-python", "2.2 CUDA Python"],
+  ["2-3-simt-kernels", "2.3 Viết kernel SIMT"],
+  ["2-5-async-execution", "2.5 Thực thi bất đồng bộ"],
+  ["2-6-memory", "2.6 Bộ nhớ hợp nhất"],
+  ["2-7-nvcc", "2.7 NVCC"],
+  ["2-8-matmul-roofline", "2.8 Matmul & Roofline"],
+  ["3-1-cpu-kernels", "3.1 Kernel CPU"],
+  ["3-2-quantization", "3.2 Quantization"],
+  ["project-minillm", "★ Project mini-LLM"]
+]'></div>
+<script src="../assets/lab-runner.js"></script>
+</body>
+</html>

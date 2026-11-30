@@ -1,0 +1,7 @@
+{
+  "common.cuh": "35ac85cb741e8e4d97b67e64336191d6a28af253",
+  "cpu_common.h": "bfa11c6ddcbdef673d5368be39684ec3faa7cbee",
+  "lab1_async_timing.cu": "cfdd8a5ad9cec13cac8dd70e84c95c25f60db364",
+  "lab2_streams_overlap.cu": "e17652788e22188ddf922529a2b93e460a7ea9f1",
+  "lab3_cuda_graph.cu": "63902fa624957c724a5d0310daf6d939db8e3179"
+}

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="CUDA Studio — sổ tay học chủ động Chương 2: dự đoán, kiểm chứng, phản biện và ghi chú.">
+<title>CUDA Studio — Học chủ động Chương 2</title>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<a class="skip" href="#station">Bỏ qua điều hướng</a>
+
+<header class="studio-top">
+  <a class="studio-brand" href="../index.html">
+    <span class="brand-mark">CUDA</span>
+    <span class="brand-slash">/</span>
+    <span class="brand-name">Studio</span>
+  </a>
+  <div class="studio-sub">Sổ tay học chủ động · Chương 2</div>
+  <div class="studio-actions">
+    <span class="top-progress" id="top-progress">0 / 0</span>
+    <button class="link-btn" id="export-top" type="button">Xuất ghi chú</button>
+    <a class="link-btn" href="../index.html">Mục lục</a>
+  </div>
+</header>
+
+<div class="studio-progress" aria-hidden="true"><span id="progress-fill"></span></div>
+
+<div class="studio-shell">
+  <aside class="lesson-rail" aria-label="Danh sách bài học">
+    <div class="rail-head">Lộ trình <span>07</span></div>
+    <div id="lesson-list"></div>
+    <div class="rail-foot">
+      <a href="../index.html">← Mục lục chương</a>
+      <a id="reading-link" href="../2-1-intro-cuda-cpp/index.html">Đọc bản đầy đủ ↗</a>
+    </div>
+  </aside>
+
+  <main class="studio-main" id="station">
+    <noscript>CUDA Studio cần JavaScript để hoạt động.</noscript>
+  </main>
+
+  <aside class="notebook" id="notebook" aria-label="Sổ tay học tập">
+    <div class="nb-head">Sổ tay <span id="nb-count">0</span><button class="nb-close" id="nb-close" type="button" aria-label="Đóng sổ tay">×</button></div>
+    <div class="nb-scroll">
+      <div class="nb-label">Những gì bạn đã viết</div>
+      <div id="nb-answers" class="nb-answers"></div>
+
+      <div class="nb-block">
+        <div class="nb-label">Câu hỏi của tôi</div>
+        <div id="question-list" class="question-list"></div>
+        <textarea id="question-input" rows="3" placeholder="Điều mình vẫn chưa chắc, hoặc muốn tìm hiểu thêm..."></textarea>
+        <button class="mini-btn" id="add-question" type="button">Thêm câu hỏi</button>
+      </div>
+    </div>
+    <div class="nb-foot">
+      <button class="mini-btn" id="export-side" type="button">Xuất ghi chú</button>
+      <button class="mini-btn quiet" id="reset-btn" type="button">Xóa phiên</button>
+    </div>
+  </aside>
+</div>
+
+<div class="mobile-bar">
+  <button class="mini-btn" id="nb-toggle" type="button">Sổ tay</button>
+  <select id="lesson-select" aria-label="Chọn bài học"></select>
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<script src="intro.js"></script>
+<script src="content.js"></script>
+<script src="production.js"></script>
+<script src="studio.js"></script>
+</body>
+</html>

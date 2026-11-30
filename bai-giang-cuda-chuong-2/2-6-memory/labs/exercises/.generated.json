@@ -1,0 +1,7 @@
+{
+  "common.cuh": "35ac85cb741e8e4d97b67e64336191d6a28af253",
+  "cpu_common.h": "bfa11c6ddcbdef673d5368be39684ec3faa7cbee",
+  "lab1_pinned.cu": "b291973fd0751554ca34dd8728865d15aec59f94",
+  "lab2_unified.cu": "177b2c8aa3dfc7684492b2ae3327ba4e8cf01a86",
+  "lab3_zero_copy.cu": "d580a78c5de0a8146f3635b2a65f8f3a2ca6bfa0"
+}

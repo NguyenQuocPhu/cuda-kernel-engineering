@@ -1,0 +1,24 @@
+{
+  "section": "2.4",
+  "title": "Viết kernel Tile",
+  "heroTitle": "Viết kernel<br> <span class=\"accent\">Tile</span>",
+  "heroSub": "Tư duy theo cả block thay vì từng thread — mô hình CUDA Tile, tile-space, MMA và các primitive của CUDA 13.",
+  "kicker": "NVIDIA CUDA PROGRAMMING GUIDE · §2.4",
+  "watermark": "2.4",
+  "brand": "Chương 2 · 2.4 Kernel Tile",
+  "duration": "150",
+  "plateCode": "acc = ct.mma(a, b, acc)",
+  "plateLabel": "TILE MMA",
+  "index": 4,
+  "total": 8,
+  "courseHref": "../index.html",
+  "courseLabel": "Chương 2 · Lập trình GPU trong CUDA",
+  "prev": {
+    "title": "2.3 Viết kernel SIMT",
+    "href": "../2-3-simt-kernels/index.html"
+  },
+  "next": {
+    "title": "2.5 Thực thi bất đồng bộ",
+    "href": "../2-5-async-execution/index.html"
+  }
+}

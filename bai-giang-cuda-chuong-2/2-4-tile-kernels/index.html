@@ -1,0 +1,3694 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tư duy theo cả block thay vì từng thread — mô hình CUDA Tile, tile-space, MMA và các primitive của CUDA 13.">
+<title>Bài giảng 2.4 — Viết kernel Tile</title>
+<style>
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('../assets/fonts/jetbrains-mono-normal-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('../assets/fonts/jetbrains-mono-normal-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../assets/fonts/newsreader-italic-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../assets/fonts/newsreader-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../assets/fonts/newsreader-normal-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../assets/fonts/newsreader-normal-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/be-vietnam-pro-400-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/be-vietnam-pro-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/be-vietnam-pro-500-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/be-vietnam-pro-500-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/be-vietnam-pro-600-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/be-vietnam-pro-600-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/be-vietnam-pro-700-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/be-vietnam-pro-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* =========================================================================
+   CUDA Syllabus — Chương 2
+   Ấn phẩm kỹ thuật biên tập: giấy ấm, serif + mono, đường kẻ mảnh.
+   ========================================================================= */
+
+:root {
+  --paper: #f1ede1;
+  --paper-2: #fbf8ef;
+  --paper-3: #e9e3d4;
+  --ink: #171811;
+  --ink-2: #2d2f24;
+  --body: #34362b;
+  --muted: #6d6e5f;
+  --line: #d8d1bf;
+  --line-strong: #b3ab96;
+  --green: #76b900;
+  --green-ink: #415c0b;
+  --acid: #c4ea72;
+  --rust: #a34b2a;
+  --charcoal: #14160f;
+  --code-bg: #171a12;
+  --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Newsreader", "Times New Roman", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  --sidebar-w: 274px;
+  --topbar-h: 56px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  color: var(--body);
+  background-color: var(--paper);
+  background-image: linear-gradient(rgba(23, 24, 17, 0.022) 1px, transparent 1px);
+  background-size: 100% 30px;
+  font-family: var(--font-sans);
+  font-size: 16.5px;
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--acid);
+  color: var(--ink);
+}
+
+a {
+  color: var(--green-ink);
+  text-decoration-color: rgba(65, 92, 11, 0.4);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  color: var(--ink);
+  background: rgba(196, 234, 114, 0.35);
+  text-decoration-color: var(--ink);
+}
+
+img {
+  max-width: 100%;
+}
+
+.skip-link {
+  position: fixed;
+  left: 16px;
+  top: -80px;
+  z-index: 1000;
+  padding: 9px 14px;
+  background: var(--ink);
+  color: var(--paper-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.skip-link:focus {
+  top: 10px;
+}
+
+/* --------------------------------------------------------------- topbar */
+
+.progress-track {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 120;
+  pointer-events: none;
+}
+
+#progress {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--green);
+}
+
+.topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 110;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 26px;
+  color: var(--ink);
+  background: rgba(241, 237, 225, 0.94);
+  border-bottom: 1px solid var(--line-strong);
+  backdrop-filter: blur(8px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+.brand-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.brand-mark::before {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  background: var(--green);
+  content: "";
+}
+
+.brand-sep {
+  width: 1px;
+  height: 15px;
+  overflow: hidden;
+  color: transparent;
+  background: var(--line-strong);
+  font-size: 0;
+}
+
+.brand-text {
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-left: auto;
+}
+
+.read-time {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.btn-small {
+  appearance: none;
+  padding: 5px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.btn-small:hover {
+  color: var(--green-ink);
+  border-color: var(--green);
+  background: transparent;
+}
+
+.menu-btn {
+  display: none;
+  appearance: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------------ hero */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: calc(var(--topbar-h) + 46px) 24px 46px;
+  color: var(--ink);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.hero-watermark {
+  display: none;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(23, 24, 17, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(23, 24, 17, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(100deg, rgba(0, 0, 0, 0.45), transparent 72%);
+  -webkit-mask-image: linear-gradient(100deg, rgba(0, 0, 0, 0.45), transparent 72%);
+  pointer-events: none;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 1220px;
+  margin: 0 auto;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(310px, 0.72fr);
+  align-items: end;
+  gap: clamp(36px, 6vw, 82px);
+}
+
+.hero-copy {
+  min-width: 0;
+}
+
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--green-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.hero-kicker .dot {
+  width: 7px;
+  height: 7px;
+  background: var(--green);
+}
+
+.hero h1 {
+  max-width: 900px;
+  margin: 20px 0 0;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(50px, 7.1vw, 88px);
+  font-weight: 400;
+  line-height: 0.96;
+  letter-spacing: -0.038em;
+}
+
+.hero h1 .accent {
+  color: var(--green-ink);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.hero-sub {
+  max-width: 610px;
+  margin: 22px 0 0;
+  color: var(--body);
+  font-size: 16.5px;
+  line-height: 1.68;
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-top: 30px;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
+}
+
+.hero-stat {
+  min-width: 92px;
+  padding: 11px 20px;
+  border-left: 1px solid var(--line);
+}
+
+.hero-stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.hero-stat b {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+.hero-stat span {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border: 1px solid var(--ink);
+  border-radius: 1px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.btn:hover {
+  background: var(--ink);
+  color: var(--paper-2);
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--paper-2);
+}
+
+.btn-primary:hover {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--ink);
+}
+
+.btn-ghost {
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+}
+
+.btn-ghost:hover {
+  border-color: var(--green);
+  background: transparent;
+  color: var(--green-ink);
+}
+
+.hero-source {
+  margin: 22px 0 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+}
+
+.hero-source a {
+  color: var(--green-ink);
+}
+
+/* ----------------------------------------------------------- hero plate */
+
+.hero-plate {
+  position: relative;
+  display: flex;
+  min-height: 350px;
+  flex-direction: column;
+  padding: 18px 18px 16px;
+  background: var(--charcoal);
+  border: 1px solid #000;
+  box-shadow: 12px 12px 0 var(--paper-3);
+  color: #dde4d2;
+}
+
+.plate-head,
+.plate-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #8f9c80;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.plate-head {
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.plate-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  margin: 18px 0 20px;
+}
+
+.plate-cell {
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+}
+
+.plate-cell.on {
+  border-color: var(--acid);
+  background: var(--green);
+  box-shadow: 0 0 0 1px var(--green);
+}
+
+.plate-code {
+  margin-top: auto;
+  padding-top: 13px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.plate-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #8f9c80;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: 0.12em;
+}
+
+.plate-code code {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--acid);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.plate-foot {
+  margin-top: 12px;
+}
+
+/* ----------------------------------------------------------------- shell */
+
+.shell {
+  display: flex;
+  align-items: flex-start;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.sidebar {
+  position: sticky;
+  top: var(--topbar-h);
+  flex: 0 0 var(--sidebar-w);
+  width: var(--sidebar-w);
+  height: calc(100vh - var(--topbar-h));
+  padding: 24px 18px 36px;
+  overflow-y: auto;
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.toc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 10px 12px;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.toc-head span {
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+}
+
+.toc-group {
+  margin-top: 16px;
+}
+
+.toc-group-label {
+  padding: 0 10px 6px;
+  color: var(--green-ink);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.toc a {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 10px 5px 12px;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  color: #55574a;
+  font-size: 12.2px;
+  line-height: 1.45;
+  text-decoration: none;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.toc a:hover {
+  background: var(--paper-3);
+  color: var(--ink);
+}
+
+.toc a .n {
+  flex: 0 0 18px;
+  color: #95927f;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.02em;
+}
+
+.toc a.active {
+  border-left-color: var(--green);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.toc a.active .n {
+  color: var(--green-ink);
+}
+
+.sidebar-foot {
+  margin-top: 26px;
+  padding: 14px 10px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+}
+
+.sidebar-foot strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.sidebar-foot a {
+  color: var(--green-ink);
+}
+
+.content {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 34px 44px 86px;
+}
+
+.article-card {
+  position: relative;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 48px 60px 58px;
+  background: var(--paper-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 1px;
+  box-shadow: 0 0 0 6px rgba(251, 248, 239, 0.45);
+}
+
+.article-card::before {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--green);
+  content: "";
+}
+
+/* ------------------------------------------------------------ typography */
+
+article > h2:first-of-type {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+h2 {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+  margin: 62px 0 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 3.1vw, 38px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  scroll-margin-top: calc(var(--topbar-h) + 16px);
+}
+
+h2 .sec-num {
+  display: block;
+  min-width: 0;
+  height: auto;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+h2 .sec-num::before {
+  display: block;
+  width: 18px;
+  height: 2px;
+  margin-bottom: 8px;
+  background: var(--green);
+  content: "";
+}
+
+h2 .sec-title {
+  min-width: 0;
+}
+
+h3 {
+  margin: 38px 0 10px;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 18.5px;
+  font-weight: 600;
+  line-height: 1.42;
+  letter-spacing: -0.01em;
+  scroll-margin-top: calc(var(--topbar-h) + 16px);
+}
+
+h3 .h3-num {
+  margin-right: 7px;
+  color: var(--green-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+}
+
+h4 {
+  margin: 28px 0 8px;
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 600;
+  scroll-margin-top: calc(var(--topbar-h) + 16px);
+}
+
+.heading-anchor {
+  opacity: 0;
+  color: var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: 0.42em;
+  font-weight: 400;
+  text-decoration: none;
+  transition: opacity 0.12s, color 0.12s;
+}
+
+h2:hover .heading-anchor,
+h3:hover .heading-anchor,
+h4:hover .heading-anchor,
+.heading-anchor:focus {
+  opacity: 1;
+}
+
+.heading-anchor:hover {
+  background: transparent;
+  color: var(--green);
+}
+
+p {
+  margin: 0 0 16px;
+  color: var(--body);
+  font-size: 16px;
+  line-height: 1.82;
+}
+
+strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+em {
+  color: var(--ink-2);
+  font-family: var(--font-serif);
+  font-size: 1.06em;
+  font-style: italic;
+}
+
+ul,
+ol {
+  margin: 0 0 19px;
+  padding-left: 1.35em;
+}
+
+li {
+  margin: 6px 0;
+  padding-left: 2px;
+  color: var(--body);
+  font-size: 15.8px;
+  line-height: 1.75;
+}
+
+li::marker {
+  color: var(--green-ink);
+}
+
+ul li::marker {
+  font-size: 0.85em;
+}
+
+ol li::marker {
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+}
+
+li > ul,
+li > ol {
+  margin: 4px 0 6px;
+}
+
+li > ul li,
+li > ol li {
+  font-size: 15.2px;
+}
+
+hr {
+  display: none;
+}
+
+/* -------------------------------------------------------------- callouts */
+
+blockquote {
+  margin: 26px 0;
+  padding: 16px 20px;
+  border-left: 2px solid var(--green);
+  border-radius: 0;
+  background: var(--paper-3);
+  color: var(--ink-2);
+  font-size: 15.2px;
+  line-height: 1.72;
+}
+
+blockquote::before {
+  display: none;
+}
+
+blockquote p {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+blockquote p + p {
+  margin-top: 9px;
+}
+
+blockquote strong {
+  color: var(--ink);
+}
+
+blockquote.warn {
+  border-left-color: var(--rust);
+  background: #f2e5da;
+}
+
+blockquote.warn strong {
+  color: #71351e;
+}
+
+blockquote.rule {
+  border-left-color: var(--green);
+  background: var(--charcoal);
+  color: #d8e1cc;
+}
+
+blockquote.rule strong {
+  color: var(--acid);
+}
+
+blockquote.rule a {
+  color: var(--acid);
+}
+
+/* ------------------------------------------------------------------ code */
+
+code {
+  padding: 0.08em 0.32em;
+  border: 1px solid #d9d2c0;
+  border-radius: 2px;
+  background: #ede8da;
+  color: #3f4d18;
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  white-space: break-spaces;
+}
+
+.code-block {
+  margin: 24px 0;
+  overflow: hidden;
+  border: 1px solid #0b0d07;
+  border-radius: 2px;
+  background: var(--code-bg);
+  box-shadow: none;
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid #2b3022;
+  background: #1b1e15;
+}
+
+.code-dots {
+  display: none;
+}
+
+.code-lang {
+  color: #93a382;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.copy-btn {
+  margin-left: auto;
+  appearance: none;
+  padding: 3px 0 3px 12px;
+  border: 0;
+  border-left: 1px solid #323827;
+  border-radius: 0;
+  background: transparent;
+  color: #8e9c7f;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.copy-btn:hover {
+  color: var(--acid);
+  background: transparent;
+}
+
+.copy-btn.copied {
+  color: var(--green);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 17px 20px 19px;
+  overflow-x: auto;
+  background: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: #3a422c var(--code-bg);
+}
+
+.code-block pre code {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #dce5d2;
+  font-family: var(--font-mono);
+  font-size: 12.4px;
+  line-height: 1.8;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.code-block--text pre code {
+  color: #c5d1b7;
+}
+
+/* ---------------------------------------------------------------- tables */
+
+.table-wrap {
+  margin: 26px 0;
+  overflow-x: auto;
+  border: 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+}
+
+table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+  font-size: 13.6px;
+  line-height: 1.6;
+}
+
+thead th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ink);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--body);
+  vertical-align: top;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr:nth-child(even) {
+  background: rgba(233, 227, 212, 0.38);
+}
+
+tbody tr:hover {
+  background: rgba(233, 227, 212, 0.38);
+}
+
+tbody td:first-child {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+table code {
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------- figures */
+
+figure {
+  margin: 30px 0;
+}
+
+.figure {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.figure-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 1px;
+  background: #fff;
+}
+
+.figure-media a {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+}
+
+.figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 760px;
+  object-fit: contain;
+}
+
+.figure--portrait img {
+  width: auto;
+  max-width: min(100%, 570px);
+}
+
+.figure--dark .figure-media {
+  border-color: #0b0d07;
+  background: #050604;
+}
+
+.figure--wide img {
+  max-height: none;
+}
+
+.figure--compact img {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+figcaption {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-family: var(--font-serif);
+  font-size: 12.8px;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+figcaption strong {
+  color: var(--ink-2);
+}
+
+figcaption em {
+  font-style: italic;
+}
+
+/* --------------------------------------------------------------- answers */
+
+details.answers {
+  margin: 26px 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+}
+
+details.answers summary {
+  padding: 13px 0;
+  color: var(--green-ink);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  list-style: none;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+details.answers summary::-webkit-details-marker {
+  display: none;
+}
+
+details.answers summary::before {
+  display: inline-block;
+  width: 16px;
+  content: "+";
+  color: var(--green-ink);
+}
+
+details.answers[open] summary::before {
+  content: "\2212";
+}
+
+details.answers summary:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+details.answers .answers-body {
+  padding: 0 0 8px 16px;
+  border-top: 1px solid var(--line);
+}
+
+details.answers .answers-body ol {
+  margin-top: 12px;
+}
+
+/* --------------------------------------------------------------- footer */
+
+.doc-footer {
+  max-width: 920px;
+  margin: 30px auto 0;
+  padding: 18px 4px 0;
+  border-top: 1px solid var(--line-strong);
+}
+
+.footer-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.footer-mark {
+  display: grid;
+  flex: 0 0 42px;
+  place-items: center;
+  height: 42px;
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+
+.footer-card strong {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.footer-card p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.license {
+  margin: 14px 4px 0;
+  color: #8c897a;
+  font-family: var(--font-mono);
+  font-size: 7.8px;
+  letter-spacing: 0.01em;
+  line-height: 1.7;
+}
+
+.backtop {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-decoration: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  transition: opacity 0.18s, transform 0.18s, visibility 0.18s;
+}
+
+.backtop.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.backtop:hover {
+  background: var(--green);
+  color: var(--ink);
+  border-color: var(--green);
+}
+
+.overlay {
+  display: none;
+}
+
+/* ------------------------------------------------------------- responsive */
+
+@media (max-width: 1240px) {
+  .content {
+    padding: 28px 28px 68px;
+  }
+
+  .article-card {
+    padding: 42px 44px 48px;
+  }
+
+  .hero-grid {
+    gap: 40px;
+  }
+}
+
+@media (max-width: 1020px) {
+  :root {
+    --sidebar-w: 260px;
+  }
+
+  .brand-text,
+  .brand-sep {
+    display: none;
+  }
+
+  .read-time {
+    display: none;
+  }
+
+  .article-card {
+    padding: 38px 32px 44px;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .hero-plate {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .menu-btn {
+    display: block;
+  }
+
+  .topbar {
+    gap: 12px;
+    padding: 0 14px;
+  }
+
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: var(--topbar-h);
+    z-index: 100;
+    width: min(84vw, 320px);
+    transform: translateX(-102%);
+    transition: transform 0.22s ease;
+    background: var(--paper);
+    box-shadow: 18px 0 40px rgba(23, 24, 17, 0.12);
+  }
+
+  body.nav-open .sidebar {
+    transform: translateX(0);
+  }
+
+  .overlay {
+    position: fixed;
+    inset: var(--topbar-h) 0 0 0;
+    z-index: 95;
+    display: block;
+    background: rgba(23, 24, 17, 0.35);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s, visibility 0.2s;
+  }
+
+  body.nav-open .overlay {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .content {
+    padding: 18px 12px 54px;
+  }
+
+  .article-card {
+    padding: 30px 22px 34px;
+  }
+
+  .hero {
+    padding: calc(var(--topbar-h) + 34px) 20px 38px;
+  }
+
+  h2 {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  h2 .sec-title {
+    font-size: 28px;
+  }
+
+  .hero h1 {
+    font-size: clamp(44px, 11vw, 64px);
+  }
+
+  .hero-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hero-stat {
+    min-width: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .hero-stat:nth-child(odd) {
+    padding-left: 0;
+  }
+
+  .hero-stat:nth-child(even) {
+    padding-left: 14px;
+    border-left: 1px solid var(--line);
+  }
+
+  table {
+    min-width: 480px;
+  }
+}
+
+@media (max-width: 560px) {
+  body {
+    font-size: 15.8px;
+  }
+
+  .hero h1 {
+    font-size: 44px;
+  }
+
+  .hero-sub {
+    font-size: 15.2px;
+  }
+
+  .hero-plate {
+    box-shadow: 7px 7px 0 var(--paper-3);
+  }
+
+  .article-card {
+    padding: 26px 17px 30px;
+  }
+
+  h2 {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    margin-top: 50px;
+  }
+
+  h2 .sec-title {
+    font-size: 26px;
+  }
+
+  h3 {
+    font-size: 17.5px;
+  }
+
+  p,
+  li {
+    font-size: 15.4px;
+  }
+
+  blockquote {
+    padding: 14px 16px;
+  }
+
+  .code-block pre {
+    padding: 15px;
+  }
+
+  .code-block pre code {
+    font-size: 11.6px;
+  }
+
+  .footer-card {
+    align-items: flex-start;
+  }
+
+  .footer-mark {
+    flex-basis: 38px;
+    height: 38px;
+  }
+}
+
+/* ------------------------------------------------------------------ print */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm 14mm 16mm;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  body {
+    background: #fff;
+    color: #1b1d16;
+    font-size: 10.5pt;
+  }
+
+  .topbar,
+  .sidebar,
+  .overlay,
+  .hero-actions,
+  .hero-source,
+  .hero-plate,
+  .copy-btn,
+  .backtop,
+  .progress-track,
+  .menu-btn,
+  .doc-footer .footer-card {
+    display: none !important;
+  }
+
+  .hero {
+    padding: 0 0 8mm;
+    background: #fff !important;
+    border-bottom: 1px solid #000;
+  }
+
+  .hero::before {
+    display: none;
+  }
+
+  .hero-grid {
+    display: block;
+  }
+
+  .hero h1 {
+    font-family: var(--font-serif);
+    font-size: 38pt;
+    color: #111;
+  }
+
+  .hero-sub {
+    max-width: none;
+    color: #333;
+    font-size: 11pt;
+  }
+
+  .hero-meta {
+    margin-top: 6mm;
+    border-color: #999;
+  }
+
+  .hero-stat b {
+    color: #111;
+  }
+
+  .shell {
+    display: block;
+  }
+
+  .content {
+    padding: 0;
+  }
+
+  .article-card {
+    max-width: none;
+    margin: 0;
+    padding: 6mm 0 0;
+    border: 0;
+    background: #fff;
+    box-shadow: none;
+  }
+
+  .article-card::before {
+    display: none;
+  }
+
+  article > h2:first-of-type {
+    margin-top: 6mm;
+  }
+
+  h2 {
+    margin-top: 9mm;
+    padding-top: 4mm;
+    font-size: 19pt;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  h2 .sec-num {
+    font-size: 8pt;
+  }
+
+  h2 .sec-title {
+    font-size: 19pt;
+  }
+
+  h3 {
+    font-size: 12.5pt;
+    break-after: avoid;
+  }
+
+  p,
+  li {
+    font-size: 10.2pt;
+    orphans: 3;
+    widows: 3;
+  }
+
+  figure,
+  table,
+  blockquote,
+  .code-block,
+  details {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .figure-media {
+    border-color: #bbb;
+  }
+
+  .figure img {
+    max-height: 205mm;
+  }
+
+  .figure--portrait img {
+    max-width: 100mm;
+  }
+
+  .code-block {
+    background: var(--code-bg) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  a {
+    color: #2f4a00;
+    text-decoration: none;
+  }
+
+  details.answers summary {
+    background: transparent;
+  }
+
+  details.answers .answers-body {
+    display: block !important;
+  }
+
+  .doc-footer {
+    margin-top: 8mm;
+  }
+
+  .license {
+    font-size: 7.5pt;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Bổ sung cho bộ bài giảng Chương 2 — phong cách biên tập. */
+
+.lesson-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 0 34px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lesson-banner a {
+  color: var(--green-ink);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.lesson-banner a:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+.lesson-banner .lesson-count {
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+}
+
+.lesson-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 54px;
+  padding-top: 0;
+  border-top: 1px solid var(--ink);
+}
+
+.lesson-nav-card {
+  display: block;
+  padding: 16px 24px 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-decoration: none;
+  transition: none;
+}
+
+.lesson-nav-card:hover {
+  border: 0;
+  background: transparent;
+  transform: none;
+}
+
+.lesson-nav-card small {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.lesson-nav-card strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.lesson-nav-card:hover strong {
+  color: var(--green-ink);
+}
+
+.lesson-nav-card .arrow {
+  display: inline-block;
+  margin-right: 5px;
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+}
+
+.lesson-nav-card.next {
+  padding-right: 0;
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+  text-align: right;
+}
+
+.lesson-nav-card.next .arrow {
+  margin-right: 0;
+  margin-left: 5px;
+}
+
+.lesson-nav-card.empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 560px) {
+  .lesson-banner {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .lesson-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .lesson-nav-card.next {
+    margin-top: 14px;
+    padding-top: 18px;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    text-align: left;
+  }
+}
+
+/* lab-runner.css — khung soạn/chạy lab (đi kèm lab-runner.js) */
+
+.lr-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  margin-left: 0.25em;
+  padding: 0.12em 0.6em;
+  border: 1px solid var(--green-ink, #415c0b);
+  border-radius: 999px;
+  background: var(--green, #76b900);
+  color: #10130b;
+  font: 600 0.78rem/1.6 var(--font-mono, monospace);
+  cursor: pointer;
+  vertical-align: 0.08em;
+}
+.lr-launch:hover { background: var(--acid, #c4ea72); }
+.lr-launch:focus-visible { outline: 2px solid var(--ink, #171811); outline-offset: 2px; }
+
+.lr-hint { color: var(--muted, #6d6e5f); font-size: 0.92em; }
+
+/* ---- ô ghi số đo trong bảng bài giảng ---- */
+td.lr-cell {
+  min-width: 7em;
+  background: rgba(118, 185, 0, 0.07);
+  box-shadow: inset 0 -1px 0 rgba(65, 92, 11, 0.45);
+  color: var(--ink, #171811);
+  font-family: var(--font-mono, monospace);
+  cursor: text;
+  outline: none;
+  transition: background 0.12s;
+}
+td.lr-cell:hover { background: rgba(118, 185, 0, 0.14); }
+td.lr-cell:focus { background: rgba(196, 234, 114, 0.4); box-shadow: inset 0 0 0 2px var(--green, #76b900); }
+td.lr-cell:empty::before { content: "…"; color: var(--muted, #6d6e5f); opacity: 0.6; }
+td.lr-cell:focus:empty::before { content: ""; }
+.lr-cellhint {
+  margin: -6px 0 18px;
+  color: var(--muted, #6d6e5f);
+  font: 0.74rem/1.4 var(--font-mono, monospace);
+}
+@media print {
+  td.lr-cell { background: none; box-shadow: none; }
+  td.lr-cell:empty::before { content: ""; }
+  .lr-cellhint, .lr-launch { display: none; }
+}
+
+html.lr-lock, html.lr-lock body { overflow: hidden; }
+
+.lr {
+  --lr-bg: #12140e;
+  --lr-panel: #1a1d15;
+  --lr-line: #2f3427;
+  --lr-text: #e7e9dc;
+  --lr-dim: #9a9e8a;
+  position: fixed;
+  inset: 3vh 3vw;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--lr-line);
+  border-radius: 10px;
+  background: var(--lr-bg);
+  color: var(--lr-text);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45), 0 0 0 100vmax rgba(10, 12, 8, 0.55);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  overflow: hidden;
+}
+.lr[hidden] { display: none; }
+.lr.lr-standalone { position: static; inset: auto; height: calc(100vh - 32px); margin: 16px; box-shadow: none; }
+
+/* ---- Gắn cạnh phải: bài giảng co lại bên trái, vẫn đọc/cuộn được ---- */
+.lr.lr-dock {
+  inset: 0 0 0 auto;
+  width: var(--lr-w, 46vw);
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+  box-shadow: -10px 0 32px rgba(0, 0, 0, 0.22);
+}
+.lr.lr-dock .lr-split { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.45fr) minmax(0, 1fr); }
+.lr.lr-dock .lr-editor { border-right: 0; border-bottom: 1px solid var(--lr-line); }
+.lr-resize { display: none; }
+.lr.lr-dock .lr-resize {
+  display: block;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  z-index: 3;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.lr.lr-dock .lr-resize::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 1px;
+  background: transparent;
+  transition: background 0.15s;
+}
+.lr.lr-dock .lr-resize:hover::after,
+html.lr-resizing .lr-resize::after { width: 2px; background: var(--green, #76b900); }
+
+html.lr-docked body { margin-right: var(--lr-w, 46vw); }
+/* Thanh cuộn của trang sẽ nằm lạc ở mép phải (sau bảng) -> ẩn đi; vẫn cuộn bằng chuột/phím,
+   và thanh tiến độ trên cùng cho biết vị trí. */
+html.lr-docked { scrollbar-width: none; }
+html.lr-docked::-webkit-scrollbar { display: none; }
+html.lr-docked .topbar,
+html.lr-docked .progress-track { right: var(--lr-w, 46vw); }
+html.lr-docked .backtop { right: calc(var(--lr-w, 46vw) + 22px); }
+html.lr-docked.lr-narrow .sidebar { display: none; }
+html.lr-resizing, html.lr-resizing * { cursor: col-resize !important; user-select: none !important; }
+/* Khi đổi bố cục, lab-runner.js tự cuộn bù; tắt "scroll anchoring" của trình duyệt để không bù hai lần. */
+html.lr-noanchor, html.lr-noanchor body, html.lr-noanchor * { overflow-anchor: none !important; }
+
+.lr-head, .lr-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--lr-line);
+  background: var(--lr-panel);
+}
+.lr-head { justify-content: space-between; }
+.lr-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.lr-title b { font: 700 0.8rem var(--font-mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; color: var(--green, #76b900); }
+.lr-status { font: 0.78rem var(--font-mono, monospace); color: var(--acid, #c4ea72); }
+.lr-lbl { font: 0.75rem var(--font-mono, monospace); color: var(--lr-dim); }
+.lr-sep { flex: 1; }
+
+.lr-select, .lr-flags {
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--lr-line);
+  border-radius: 6px;
+  background: var(--lr-bg);
+  color: var(--lr-text);
+  font: 0.82rem var(--font-mono, monospace);
+}
+.lr-flags { width: 15rem; }
+
+.lr-btn {
+  padding: 5px 11px;
+  border: 1px solid var(--lr-line);
+  border-radius: 6px;
+  background: #23271c;
+  color: var(--lr-text);
+  font: 600 0.8rem var(--font-sans, sans-serif);
+  cursor: pointer;
+}
+.lr-btn:hover:not(:disabled) { border-color: var(--green, #76b900); }
+.lr-btn:disabled { opacity: 0.45; cursor: default; }
+.lr-btn:focus-visible, .lr-select:focus-visible, .lr-flags:focus-visible { outline: 2px solid var(--green, #76b900); outline-offset: 1px; }
+.lr-primary { background: var(--green, #76b900); border-color: var(--green, #76b900); color: #10130b; }
+.lr-danger:hover:not(:disabled) { border-color: #d0603a; color: #ffb59a; }
+.lr-close { padding: 4px 10px; }
+
+.lr-banner { padding: 6px 14px; background: #4a3a12; color: #ffe3a1; font-size: 0.82rem; }
+.lr-banner[hidden] { display: none; }
+
+.lr-split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); flex: 1; min-height: 0; }
+.lr-editor { min-width: 0; min-height: 0; border-right: 1px solid var(--lr-line); }
+.lr-editor .CodeMirror, .lr-textarea {
+  height: 100%;
+  width: 100%;
+  background: var(--lr-bg);
+  color: var(--lr-text);
+  font: 13px/1.55 var(--font-mono, monospace);
+}
+.lr-textarea { padding: 12px; border: 0; resize: none; tab-size: 4; }
+.lr-editor .CodeMirror-gutters { background: var(--lr-panel); border-right: 1px solid var(--lr-line); }
+.lr-editor .CodeMirror-linenumber { color: #626753; }
+.lr-editor .CodeMirror-cursor { border-left-color: var(--acid, #c4ea72); }
+.lr-editor .CodeMirror-selected, .lr-editor .CodeMirror-focused .CodeMirror-selected { background: #33402a; }
+.lr-editor .CodeMirror-matchingbracket { color: var(--acid, #c4ea72) !important; text-decoration: underline; }
+.lr-editor .cm-keyword { color: #9ad14b; }
+.lr-editor .cm-type, .lr-editor .cm-variable-3 { color: #7fc7d9; }
+.lr-editor .cm-def { color: #f0d58a; }
+.lr-editor .cm-number { color: #e6a26a; }
+.lr-editor .cm-string { color: #d9c27a; }
+.lr-editor .cm-comment { color: #7f8670; font-style: italic; }
+.lr-editor .cm-meta { color: #c792ea; }
+.lr-editor .cm-operator, .lr-editor .cm-variable, .lr-editor .cm-variable-2, .lr-editor .cm-property { color: var(--lr-text); }
+
+.lr-outwrap { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.lr-outhead {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--lr-line);
+  color: var(--lr-dim);
+  font: 0.72rem var(--font-mono, monospace);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lr-link { border: 0; background: none; color: var(--lr-dim); font: inherit; cursor: pointer; text-transform: none; }
+.lr-link:hover { color: var(--lr-text); }
+.lr-out {
+  flex: 1;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  background: #0d0f0a;
+  color: #d7dacb;
+  font: 12.5px/1.5 var(--font-mono, monospace);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lr-good { color: #a6e05a; }
+.lr-bad { color: #ff8a6b; }
+.lr-cmd { color: #7fc7d9; }
+.lr-note { color: #f0d58a; }
+.lr-sum { display: block; margin-top: 6px; padding: 6px 8px; border-left: 3px solid #626753; background: #171a12; color: #d7dacb; }
+.lr-sum-good { border-left-color: #a6e05a; color: #c9f08f; }
+.lr-sum-bad { border-left-color: #ff8a6b; color: #ffb59a; }
+
+@media (max-width: 900px) {
+  .lr { inset: 0; border-radius: 0; }
+  .lr-split { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .lr-editor { border-right: 0; border-bottom: 1px solid var(--lr-line); }
+  .lr-flags { width: 100%; }
+}
+
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#noi-dung">Bỏ qua điều hướng</a>
+
+<div class="progress-track" aria-hidden="true"><span id="progress"></span></div>
+
+<header class="topbar">
+  <button class="menu-btn" type="button" aria-label="Mở mục lục" aria-expanded="false" aria-controls="toc">☰</button>
+  <a class="brand" href="../index.html">
+    <span class="brand-mark">CUDA</span>
+    <span class="brand-sep">/</span>
+    <span class="brand-text">Chương 2 · 2.4 Kernel Tile</span>
+  </a>
+  <div class="topbar-actions">
+    <span class="read-time">~13 phút đọc</span>
+    <button class="btn-small" type="button" onclick="window.print()">In / PDF</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="hero-kicker"><span class="dot"></span>NVIDIA CUDA PROGRAMMING GUIDE · §2.4</div>
+        <h1>Viết kernel<br> <span class="accent">Tile</span></h1>
+        <p class="hero-sub">Tư duy theo cả block thay vì từng thread — mô hình CUDA Tile, tile-space, MMA và các primitive của CUDA 13.</p>
+
+        <div class="hero-meta">
+          <div class="hero-stat"><b>150 phút</b><span>giảng dạy</span></div>
+          <div class="hero-stat"><b>18</b><span>phần nội dung</span></div>
+          <div class="hero-stat"><b>1</b><span>hình minh hoạ</span></div>
+          <div class="hero-stat"><b>~13</b><span>phút đọc</span></div>
+        </div>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="../studio/index.html#2-4">Học chủ động <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="#sec-1">Đọc từ đầu</a>
+          <button class="btn btn-ghost" type="button" onclick="window.print()">In / Lưu PDF</button>
+        </div>
+
+        <p class="hero-source">Nguồn: <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-tile-kernels.html" target="_blank" rel="noopener noreferrer">NVIDIA CUDA Programming Guide v13.5, §2.4</a> · Cập nhật 22/11/2026</p>
+      </div>
+
+      <aside class="hero-plate" aria-label="Bảng thông số bài giảng">
+        <div class="plate-head">
+          <span>EXECUTION PLATE</span>
+          <span>§2.4</span>
+        </div>
+        <div class="plate-grid" aria-hidden="true"><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell on"></span><span class="plate-cell on"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell on"></span><span class="plate-cell on"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span></div>
+        <div class="plate-code">
+          <span class="plate-label">TILE MMA</span>
+          <code>acc = ct.mma(a, b, acc)</code>
+        </div>
+        <div class="plate-foot">
+          <span>BLOCK 04 / 08</span>
+          <span>150 MIN</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<div class="shell">
+  <aside class="sidebar toc" id="toc" aria-label="Mục lục bài giảng">
+    <div class="toc-head">Mục lục <span>18 phần</span></div>
+    <div class="toc-group">
+  <div class="toc-group-label">2.4 · Viết kernel Tile</div>
+  <a href="#sec-1"><span class="n">01</span><span>Mục tiêu học tập</span></a>
+  <a href="#sec-2"><span class="n">02</span><span>Vì sao có CUDA Tile?</span></a>
+  <a href="#sec-3"><span class="n">03</span><span>Kernel, function và launch</span></a>
+  <a href="#sec-4"><span class="n">04</span><span>Tile: kiểu dữ liệu compile-time</span></a>
+  <a href="#sec-5"><span class="n">05</span><span>Compile-time constants</span></a>
+  <a href="#sec-6"><span class="n">06</span><span>Load/store: tile-space</span></a>
+  <a href="#sec-7"><span class="n">07</span><span>Control flow</span></a>
+  <a href="#sec-8"><span class="n">08</span><span>Arithmetic và broadcasting</span></a>
+  <a href="#sec-9"><span class="n">09</span><span>Tile primitives</span></a>
+  <a href="#sec-10"><span class="n">10</span><span>Atomics</span></a>
+  <a href="#sec-11"><span class="n">11</span><span>Optimization hints</span></a>
+  <a href="#sec-12"><span class="n">12</span><span>Mẹo hiệu năng C++</span></a>
+  <a href="#sec-13"><span class="n">13</span><span>Thực hành</span></a>
+  <a href="#sec-14"><span class="n">14</span><span>Bẫy thường gặp</span></a>
+  <a href="#sec-15"><span class="n">15</span><span>Tóm tắt</span></a>
+  <a href="#sec-16"><span class="n">16</span><span>Câu hỏi ôn tập</span></a>
+  <a href="#sec-17"><span class="n">17</span><span>Thuật ngữ</span></a>
+  <a href="#sec-18"><span class="n">18</span><span>Tài liệu tham khảo</span></a>
+</div>
+    <div class="sidebar-foot">
+      <strong>Chương 2 · Lập trình GPU trong CUDA</strong><br>
+      <a href="../studio/index.html#2-4">Học chủ động →</a><br>
+      <a href="../index.html">← Mục lục chương</a><br>
+      <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-tile-kernels.html" target="_blank" rel="noopener noreferrer">Tài liệu gốc ↗</a>
+    </div>
+  </aside>
+
+  <div class="overlay" aria-hidden="true"></div>
+
+  <main class="content">
+    <article class="article-card" id="noi-dung">
+      <div class="lesson-banner">
+        <a href="../index.html">← Chương 2 · Lập trình GPU trong CUDA</a>
+        <span class="lesson-count">Bài 04 / 08</span>
+      </div>
+<h2 id="sec-1"><span class="sec-num">01</span><span class="sec-title">Mục tiêu học tập</span><a class="heading-anchor" href="#sec-1" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-1-1"><span class="h3-num">1.1</span>Mục tiêu<a class="heading-anchor" href="#sec-1-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Sau bài giảng này, người học có thể:</p>
+<ol><li>Giải thích <strong>CUDA Tile</strong> khác gì SIMT và vì sao mô hình này giúp truy cập TMA/tensor core dễ hơn.</li><li>Viết tile kernel bằng <strong>CuTile Python</strong> (<code>cuda.tile</code>) và <strong>CUDA Tile C++</strong> (<code>cuda::tiles</code>).</li><li>Khai báo tile, dùng factory, hiểu <strong>shape/dtype compile-time</strong> và quy tắc lũy thừa của 2.</li><li>Load/store qua <strong>partition view</strong>, xử lý biên bằng masked load/store và padding.</li><li>Dùng <strong>gather/scatter</strong> cho truy cập bất quy tắc.</li><li>Viết <strong>matmul/mma</strong>, reduction, transpose, select bằng tile primitive.</li><li>Dùng <strong>atomic</strong> và <strong>optimization hint</strong> đúng ngữ cảnh.</li><li>Áp dụng các mẹo C++: <code>__restrict__</code>, <code>assume_aligned</code>, <code>partition_view</code>, <code>irange</code>.</li></ol>
+<h3 id="sec-1-2"><span class="h3-num">1.2</span>Kế hoạch giảng dạy gợi ý (150 phút)<a class="heading-anchor" href="#sec-1-2" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Thời gian</th><th>Nội dung</th><th>Hình thức</th></tr></thead>
+<tbody>
+<tr><td>0–20'</td><td>Vì sao có Tile? So sánh SIMT/Tile</td><td>Thuyết giảng</td></tr>
+<tr><td>20–40'</td><td>Kernel, launch, tile, compile-time</td><td>Giảng + code</td></tr>
+<tr><td>40–70'</td><td>Load/store, partition view, biên</td><td>Demo + hình</td></tr>
+<tr><td>70–95'</td><td>Arithmetic, matmul, reduction</td><td>Live coding</td></tr>
+<tr><td>95–115'</td><td>Atomics, hint, perf tips</td><td>Giảng</td></tr>
+<tr><td>115–150'</td><td>Thực hành, quiz</td><td>Thực hành</td></tr>
+</tbody>
+</table></div>
+<h2 id="sec-2"><span class="sec-num">02</span><span class="sec-title">Vì sao có CUDA Tile?</span><a class="heading-anchor" href="#sec-2" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-2-1"><span class="h3-num">2.1</span>Giới hạn của SIMT<a class="heading-anchor" href="#sec-2-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Trong SIMT, lập trình viên nghĩ ở mức <strong>từng thread</strong>:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">int idx = threadIdx.x + blockIdx.x * blockDim.x;
+float x = a[idx];
+float y = b[idx];
+c[idx] = x + y;</code></pre>
+</div>
+<p>Cách này linh hoạt nhưng phải tự quản lý:</p>
+<ul><li>ánh xạ thread → dữ liệu,</li><li>coalescing,</li><li>shared memory,</li><li>đồng bộ,</li><li>tận dụng TMA/tensor core.</li></ul>
+<h3 id="sec-2-2"><span class="h3-num">2.2</span>Tư duy tile<a class="heading-anchor" href="#sec-2-2" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Trong CUDA Tile, lập trình viên nghĩ ở mức <strong>cả block</strong>:</p>
+<ul><li>Load một <strong>tile</strong> gồm nhiều phần tử.</li><li>Thực hiện phép toán trên <strong>toàn tile</strong>.</li><li>Store tile trở lại.</li></ul>
+<p>Compiler chịu trách nhiệm ánh xạ tile operation xuống các hardware thread trong block. Nhờ đó:</p>
+<ul><li>Code ngắn và dễ đọc hơn.</li><li>Compiler có thể dùng <strong>TMA</strong> (Tensor Memory Accelerator) và <strong>tensor core</strong>.</li><li>Ít phải quan tâm đến index từng thread.</li></ul>
+<blockquote class="callout"><p><strong>Ẩn dụ:</strong> SIMT giống tự viết vòng lặp cho từng phần tử; Tile giống làm việc với <code>std::vector</code>/<code>ndarray</code> — bạn mô tả phép toán, hệ thống lo phần song song hóa.</p></blockquote>
+<h3 id="sec-2-3"><span class="h3-num">2.3</span>Một backend, hai ngôn ngữ<a class="heading-anchor" href="#sec-2-3" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Python</th><th>C++</th></tr></thead>
+<tbody>
+<tr><td>Package/namespace</td><td><code>cuda.tile</code></td><td><code>cuda::tiles</code></td></tr>
+<tr><td>Alias thường dùng</td><td><code>import cuda.tile as ct</code></td><td><code>namespace ct = cuda::tiles;</code></td></tr>
+<tr><td>Header</td><td>—</td><td><code>#include &quot;cuda_tile.h&quot;</code></td></tr>
+<tr><td>Có từ</td><td>—</td><td>CUDA Toolkit <strong>13.3+</strong></td></tr>
+</tbody>
+</table></div>
+<p>Cả hai dùng chung backend <strong>CUDA Tile IR</strong>, nên ngữ nghĩa thực thi tương đương.</p>
+<h2 id="sec-3"><span class="sec-num">03</span><span class="sec-title">Kernel, function và launch</span><a class="heading-anchor" href="#sec-3" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-3-1"><span class="h3-num">3.1</span>Khai báo<a class="heading-anchor" href="#sec-3-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p><strong>C++:</strong></p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">#include &quot;cuda_tile.h&quot;
+namespace ct = cuda::tiles;
+
+// Tile kernel entry point: không gọi trực tiếp, phải launch
+__tile_global__ void my_kernel(float* a, float* b, float* c) {
+    ...
+}
+
+// Tile function: gọi từ tile kernel/function
+__tile__ float helper(float x, float y) {
+    return x + y;
+}</code></pre>
+</div>
+<p><strong>Python:</strong></p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">import cuda.tile as ct
+
+@ct.kernel
+def my_kernel(a, b, c):
+    ...
+
+@ct.function
+def helper(x, y):
+    return x + y</code></pre>
+</div>
+<ul><li><code>__tile_global__</code> tương tự <code>__global__</code>; <code>__tile__</code> tương tự <code>__device__</code>.</li><li><code>@ct.function</code> là <strong>tùy chọn</strong>: hàm nào được gọi từ tile code sẽ tự động được compile như tile code.</li></ul>
+<blockquote class="callout"><p><strong>Lưu ý:</strong> hiện tại <code>__tile__</code> <strong>không thể</strong> gọi <code>__device__</code>/<code>__global__</code>, và ngược lại. Tile code và SIMT code có thể cùng tồn tại trong một file <code>.cu</code> và cùng được launch từ host, nhưng không gọi chéo hàm.</p></blockquote>
+<h3 id="sec-3-2"><span class="h3-num">3.2</span>Launch<a class="heading-anchor" href="#sec-3-2" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Tile kernel được launch trên một <strong>grid các tile block</strong>. Mỗi tile block được xem như <strong>một logical thread</strong>; compiler quản lý song song bên trong block.</p>
+<p><strong>C++</strong> dùng lại triple-chevron:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">my_kernel&lt;&lt;&lt;dim3(num_blocks_x, num_blocks_y), 1&gt;&gt;&gt;(a, b, c);
+//                                      ↑ phải là 1</code></pre>
+</div>
+<p>Tham số thứ hai (thread/block) phải là <strong>1</strong> vì compiler tự quyết định số thread thật. Có thể dùng <code>cudaLaunchKernel</code>/<code>cudaLaunchKernelEx</code> với cấu hình <code>grid, 1</code>.</p>
+<p><strong>Python</strong> dùng <code>ct.launch</code>:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">import torch
+
+stream = torch.cuda.current_stream()
+grid = (num_blocks_x, num_blocks_y, 1)
+ct.launch(stream, grid, my_kernel, (a, b, c))</code></pre>
+</div>
+<p><code>ct.launch</code> nhận 4 tham số: stream, grid, kernel, tuple đối số.</p>
+<h3 id="sec-3-3"><span class="h3-num">3.3</span>Grid sizing<a class="heading-anchor" href="#sec-3-3" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Mẫu quen thuộc: làm tròn lên để phủ hết mảng, block cuối có thể dư.</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">int num_blocks = (N + tile_size - 1) / tile_size;
+kernel&lt;&lt;&lt;num_blocks, 1&gt;&gt;&gt;(in, out, N);</code></pre>
+</div>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">import math
+grid = (math.ceil(N / TILE),)
+ct.launch(stream, grid, my_kernel, (arr_in, arr_out, TILE))</code></pre>
+</div>
+<p>Phần dư được xử lý bằng masked load/store (mục 6).</p>
+<h2 id="sec-4"><span class="sec-num">04</span><span class="sec-title">Tile: kiểu dữ liệu compile-time</span><a class="heading-anchor" href="#sec-4" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-4-1"><span class="h3-num">4.1</span>Định nghĩa<a class="heading-anchor" href="#sec-4-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p><strong>Tile</strong> là mảng đa chiều, kích thước cố định, phần tử cùng kiểu:</p>
+<ul><li>Shape và dtype biết tại <strong>compile time</strong>.</li><li>Mỗi chiều phải là <strong>lũy thừa của 2</strong>.</li><li>Có <strong>value semantics</strong>: copy tile là copy giá trị, hai bản độc lập.</li><li>Compiler quản lý biểu diễn vật lý; lập trình viên <strong>không cấp phát/giải phóng</strong> tile.</li></ul>
+<p>C++:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">using f32x4x4 = ct::tile&lt;float, ct::shape&lt;4, 4&gt;&gt;; // 4×4 float
+using i32x8   = ct::tile&lt;int,   ct::shape&lt;8&gt;&gt;;    // 8 int</code></pre>
+</div>
+<p>Python:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">zeros = ct.zeros((64, 64), dtype=ct.float32)</code></pre>
+</div>
+<h3 id="sec-4-2"><span class="h3-num">4.2</span>Factory functions<a class="heading-anchor" href="#sec-4-2" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Mục đích</th><th>C++</th><th>Python</th></tr></thead>
+<tbody>
+<tr><td>Toàn 0</td><td><code>ct::zeros&lt;Tile&gt;()</code></td><td><code>ct.zeros(shape, dtype)</code></td></tr>
+<tr><td>Toàn 1</td><td><code>ct::ones&lt;Tile&gt;()</code></td><td><code>ct.ones(shape, dtype)</code></td></tr>
+<tr><td>Giá trị bất kỳ</td><td><code>ct::full&lt;Tile&gt;(v)</code></td><td><code>ct.full(shape, v, dtype)</code></td></tr>
+<tr><td>Dãy 0..N-1</td><td><code>ct::iota&lt;Tile&gt;()</code></td><td><code>ct.arange(N, dtype)</code></td></tr>
+</tbody>
+</table></div>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">auto z = ct::zeros&lt;f32x4x4&gt;();
+auto o = ct::ones&lt;f32x4x4&gt;();
+auto f = ct::full&lt;f32x4x4&gt;(3.14f);
+auto s = ct::iota&lt;i32x8&gt;();       // {0,1,...,7}</code></pre>
+</div>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">z = ct.zeros((64, 64), dtype=ct.float32)
+o = ct.ones((128,), dtype=ct.float16)
+f = ct.full((32, 32), 3.14, dtype=ct.float32)
+s = ct.arange(8, dtype=ct.int32)</code></pre>
+</div>
+<h3 id="sec-4-3"><span class="h3-num">4.3</span>Vì sao compile-time?<a class="heading-anchor" href="#sec-4-3" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Compiler sinh <strong>mã chuyên biệt</strong> cho từng tổ hợp shape/dtype. Nếu shape là runtime value, compiler không thể tối ưu (vectorization, TMA, tensor core). Vì vậy:</p>
+<ul><li>Shape/dtype của tile phải biết lúc compile.</li><li>Có thể truyền shape qua kernel dưới dạng <strong>compile-time constant</strong> (mục 5).</li></ul>
+<h2 id="sec-5"><span class="sec-num">05</span><span class="sec-title">Compile-time constants</span><a class="heading-anchor" href="#sec-5" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-5-1"><span class="h3-num">5.1</span>Python <code>ct.Constant[T]</code><a class="heading-anchor" href="#sec-5-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Đánh dấu tham số là hằng được nhúng vào code:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">@ct.kernel
+def my_kernel(TILE: ct.Constant[int]):
+    zeros = ct.zeros((TILE,), dtype=ct.float32)</code></pre>
+</div>
+<p>Mỗi lần gọi với <code>TILE=128</code>, compiler sinh một phiên bản chuyên biệt. Đây là cách phổ biến để tham số hóa tile shape và loop bound.</p>
+<h3 id="sec-5-2"><span class="h3-num">5.2</span>C++ <code>integral_constant</code> và <code>_ic</code><a class="heading-anchor" href="#sec-5-2" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">using namespace ct::literals;
+
+auto a = ct::cat&lt;0&gt;(lhs, rhs);     // NTTP
+auto b = ct::cat(lhs, rhs, 0_ic);  // literal form</code></pre>
+</div>
+<ul><li><code>ct::integral_constant&lt;N&gt;</code> mã hóa giá trị trong type.</li><li><code>0_ic</code>, <code>128_ic</code> là literal tiện dụng.</li></ul>
+<p><code>ct::extents</code> có thể trộn compile-time và runtime:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">auto shape2d = ct::extents{8_ic, length}; // 8 compile-time, length runtime</code></pre>
+</div>
+<blockquote class="callout tip"><p><strong>Mẹo:</strong> dùng <code>_ic</code> cho mọi giá trị ảnh hưởng đến tile shape/loop bound. Nếu compiler báo lỗi &quot;not a constant&quot;, kiểm tra xem giá trị đó có thực sự compile-time không.</p></blockquote>
+<h2 id="sec-6"><span class="sec-num">06</span><span class="sec-title">Load/store: tile-space</span><a class="heading-anchor" href="#sec-6" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-6-1"><span class="h3-num">6.1</span>Array và tile<a class="heading-anchor" href="#sec-6-1" aria-label="Liên kết tới mục này">#</a></h3>
+<ul><li><strong>Array</strong>: mảng trong global memory, mọi block thấy.</li><li><strong>Tile</strong>: mảng cục bộ trong một block.</li><li>Tile thường là một <strong>vùng con</strong> của array.</li></ul>
+<p>Có hai cách load/store:</p>
+<ol><li><strong>Tile-space</strong> (partition view): ánh xạ đều đặn, compiler có thể lower sang TMA.</li><li><strong>Gather/scatter</strong>: dùng tile chỉ số/pointer, linh hoạt nhưng chậm hơn.</li></ol>
+<h3 id="sec-6-2"><span class="h3-num">6.2</span>Partition view<a class="heading-anchor" href="#sec-6-2" aria-label="Liên kết tới mục này">#</a></h3>
+<p><strong>C++:</strong></p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">a = ct::assume_aligned(a, 16_ic);
+
+auto aSpan = ct::tensor_span{a, ct::extents{128_ic}};
+auto aView = ct::partition_view{aSpan, ct::shape{8_ic}};
+
+int bx = ct::bid().x;
+auto tile = aView.load(bx);   // tile thứ bx</code></pre>
+</div>
+<p><strong>Python:</strong></p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">@ct.kernel
+def vec_add(a, b, c, TILE: ct.Constant[int]):
+    a_view = a.tiled_view((TILE,))
+    b_view = b.tiled_view((TILE,))
+    c_view = c.tiled_view((TILE,))
+
+    bid = ct.bid(0)
+    a_tile = a_view.load((bid,))
+    b_tile = b_view.load((bid,))
+    c_view.store((bid,), a_tile + b_tile)</code></pre>
+</div>
+<p>Hoặc dạng một lần gọi:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">a_tile = ct.load(a, index=(bid,), shape=(TILE,))
+ct.store(c, index=(bid,), tile=a_tile + b_tile)</code></pre>
+</div>
+<h3 id="sec-6-3"><span class="h3-num">6.3</span>Tile-space là gì?<a class="heading-anchor" href="#sec-6-3" aria-label="Liên kết tới mục này">#</a></h3>
+<figure class="figure">
+  <div class="figure-media">
+    <a href="images/web/cutile-tile-space-indexing.png" target="_blank" rel="noopener noreferrer">
+      <img src="images/web/cutile-tile-space-indexing.png" alt="Tile-space indexing" loading="lazy" decoding="async">
+    </a>
+  </div>
+  <figcaption>Hình: Array shape (10, 16) chia thành tile shape (2, 4), tạo tile grid (5, 4). Tile index (1, 2) ứng với các phần tử (2,8)…(3,11). (Nguồn: CUDA Programming Guide, §2.4)</figcaption>
+</figure>
+<ul><li><code>partition_view</code> chia array thành các tile <strong>không chồng lấn</strong>, không khoảng trống.</li><li>Mỗi tile có một <strong>tile-space index</strong>.</li><li>Block dùng <code>ct::bid()</code> / <code>ct.bid(axis)</code> để chọn tile.</li></ul>
+<p>Các view khác:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>View</th><th>Công dụng</th></tr></thead>
+<tbody>
+<tr><td><code>partition_view</code></td><td>Chia đều, không overlap</td></tr>
+<tr><td><code>strided_view</code></td><td>Chunk có stride, có thể gap/overlap</td></tr>
+<tr><td><code>gather_scatter_view</code></td><td>Chọn theo tile chỉ số</td></tr>
+</tbody>
+</table></div>
+<h3 id="sec-6-4"><span class="h3-num">6.4</span>Biên và masked load/store<a class="heading-anchor" href="#sec-6-4" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Nếu kích thước array không chia hết tile size, tile cuối bị thiếu phần tử.</p>
+<p><strong>C++:</strong></p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">auto tile = inView.load_masked(bx);  // OOB mặc định = 0
+outView.store_masked(tile, bx);      // OOB writes bị bỏ</code></pre>
+</div>
+<ul><li><code>.load()</code>/<code>.store()</code>: giả định tile nằm hoàn toàn trong biên; OOB là <strong>undefined behavior</strong>.</li><li><code>.load_masked()</code>: OOB được thay bằng 0 (hoặc padding mode khác như NaN).</li><li><code>.store_masked()</code>: bỏ qua ghi ngoài biên.</li></ul>
+<p><strong>Python:</strong></p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">tile = ct.load(arr_in, index=(bid,), shape=(TILE,),
+               padding_mode=ct.PaddingMode.ZERO)
+ct.store(arr_out, index=(bid,), tile=tile)</code></pre>
+</div>
+<ul><li><code>PaddingMode.UNDETERMINED</code> (mặc định): giá trị OOB không xác định, nhưng vẫn không đọc ngoài mảng.</li><li><code>PaddingMode.ZERO</code>: OOB = 0.</li><li><code>check_bounds=True</code> (mặc định): kiểm tra biên; <code>False</code> là undefined behavior.</li><li>Store mặc định bỏ qua ghi OOB.</li></ul>
+<blockquote class="callout warn"><p><strong>Cảnh báo:</strong> tile nằm <strong>hoàn toàn ngoài</strong> array là undefined; các cơ chế trên chỉ xử lý tile <strong>một phần</strong> ngoài biên.</p></blockquote>
+<h3 id="sec-6-5"><span class="h3-num">6.5</span>Gather/scatter<a class="heading-anchor" href="#sec-6-5" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Khi access pattern không đều (lookup table, permutation):</p>
+<p><strong>C++</strong> dùng tile pointer:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">auto offsets = 8 * bx + ct::iota&lt;i32x8&gt;();
+auto aPtrs = a + offsets;         // tile of pointers
+auto aTile = ct::load(aPtrs);     // gather
+ct::store(out + offsets, aTile);  // scatter</code></pre>
+</div>
+<p><strong>Python</strong> dùng tile chỉ số:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">indices = bid * TILE + ct.arange(TILE, dtype=ct.int32)
+a_tile = ct.gather(a, indices)
+ct.scatter(c, indices, a_tile)</code></pre>
+</div>
+<ul><li>Python: bounds-safe mặc định; OOB đọc trả padding (0), OOB ghi bị bỏ.</li><li>C++: không tự kiểm tra; phải tạo mask và dùng <code>load_masked</code>/<code>store_masked</code>.</li></ul>
+<blockquote class="callout"><p><strong>Hiệu năng:</strong> ưu tiên <code>partition_view</code> cho truy cập có cấu trúc. Trên hardware hỗ trợ, nó có thể lower sang <strong>TMA</strong>, nhanh hơn nhiều so với gather từng phần tử.</p></blockquote>
+<h2 id="sec-7"><span class="sec-num">07</span><span class="sec-title">Control flow</span><a class="heading-anchor" href="#sec-7" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-7-1"><span class="h3-num">7.1</span>Một luồng điều khiển mỗi block<a class="heading-anchor" href="#sec-7-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Tile kernel có <strong>một control-flow path</strong> cho cả block. Điều kiện và loop bound là <strong>scalar</strong>, không phải per-thread. Do đó:</p>
+<ul><li>Không có warp divergence để lo.</li><li>Compiler phân phối tile operation xuống các thread.</li></ul>
+<p>Một số cấu trúc bị hạn chế, ví dụ <strong>return từ trong loop</strong> không được phép. Kiểm tra API reference của từng ngôn ngữ.</p>
+<h3 id="sec-7-2"><span class="h3-num">7.2</span>Loop<a class="heading-anchor" href="#sec-7-2" aria-label="Liên kết tới mục này">#</a></h3>
+<p><strong>C++:</strong></p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">auto acc = ct::full&lt;f32x8&gt;(0.0f);
+for (auto k : ct::irange(0, num_tiles)) {
+    auto tile = inView.load(k);
+    acc = acc + tile;
+}
+outView.store(acc, 0);</code></pre>
+</div>
+<p><strong>Python:</strong></p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">acc = ct.zeros((TILE,), dtype=ct.float32)
+for k in range(N_TILES):
+    tile = ct.load(arr, index=(k,), shape=(TILE,))
+    acc = acc + tile
+ct.store(out, index=(0,), tile=acc)</code></pre>
+</div>
+<ul><li><code>ct::irange</code> cho compiler biết bound có cấu trúc, hỗ trợ pipeline/vectorization.</li><li>Python hỗ trợ <code>range</code>, <code>for</code>, <code>while</code>, nested loop.</li><li>Step phải <strong>dương</strong>; không hỗ trợ range giảm.</li></ul>
+<h3 id="sec-7-3"><span class="h3-num">7.3</span>Conditionals<a class="heading-anchor" href="#sec-7-3" aria-label="Liên kết tới mục này">#</a></h3>
+<p><code>if/else</code> scalar hoạt động bình thường:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">if (bx &lt; nb_x - 1) {
+    tile = inView.load(bx);
+} else {
+    tile = ct::full&lt;f32x8&gt;(0.0f);
+}</code></pre>
+</div>
+<p>Vì cả block đi cùng một nhánh, không cần lo divergence.</p>
+<h2 id="sec-8"><span class="sec-num">08</span><span class="sec-title">Arithmetic và broadcasting</span><a class="heading-anchor" href="#sec-8" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-8-1"><span class="h3-num">8.1</span>Broadcasting<a class="heading-anchor" href="#sec-8-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Theo ngữ nghĩa NumPy:</p>
+<ul><li>Scalar được nhân bản khắp tile.</li><li>Chiều có kích thước 1 được kéo dài.</li><li>Operand rank thấp hơn được align vào các chiều cuối.</li><li>Hai chiều khác nhau và đều khác 1 → lỗi.</li></ul>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">x = ct.full((8, 2), 3, dtype=ct.int32)     # 8×2
+y = ct.full((4, 1, 2), 5, dtype=ct.int32)  # 4×1×2
+z = x + y                                   # x → 1×8×2 → 4×8×2</code></pre>
+</div>
+<h3 id="sec-8-2"><span class="h3-num">8.2</span>Type promotion<a class="heading-anchor" href="#sec-8-2" aria-label="Liên kết tới mục này">#</a></h3>
+<ul><li>Tile + tile: kết quả theo kiểu <strong>rộng hơn</strong> (int + float → float; int16 + int32 → int32).</li><li>Scalar + tile:<ul><li>Nếu scalar biểu diễn được chính xác trong dtype của tile → giữ dtype tile.</li><li>Nếu phải narrow (ví dụ <code>2.5</code> + int tile): Python promote, C++ <strong>báo lỗi</strong>.</li></ul></li></ul>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">i32x8 x = ct::full&lt;i32x8&gt;(3);
+x + 2;    // OK
+x + 2.5;  // ill-formed</code></pre>
+</div>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">x = ct.full((8,), 3, dtype=ct.int32)
+x + 2     # int32
+x + 2.5   # float32</code></pre>
+</div>
+<blockquote class="callout tip"><p><strong>Mẹo:</strong> viết literal đúng kiểu (<code>2.0f</code> cho float tile) để tránh bất ngờ.</p></blockquote>
+<h2 id="sec-9"><span class="sec-num">09</span><span class="sec-title">Tile primitives</span><a class="heading-anchor" href="#sec-9" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-9-1"><span class="h3-num">9.1</span>Matmul và MMA<a class="heading-anchor" href="#sec-9-1" aria-label="Liên kết tới mục này">#</a></h3>
+<ul><li><code>a @ b</code>: matmul thuần.</li><li><code>a @ b + acc</code>: <strong>matrix multiply-accumulate</strong> (MMA), dùng accumulator qua các K-tile.</li></ul>
+<p>Ví dụ GEMM với accumulator FP32:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">using f32_acc = ct::tile&lt;float, ct::shape&lt;32, 32&gt;&gt;;
+auto acc = ct::full&lt;f32_acc&gt;(0.0f);
+
+for (auto k : ct::irange(0, num_k)) {
+    acc = ct::mma(aView.load_masked(bx, k),
+                  bView.load_masked(k, by),
+                  acc);
+}
+cView.store_masked(acc, bx, by);</code></pre>
+</div>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">acc = ct.full((tm, tn), 0, dtype=ct.float32)
+for k in range(num_k):
+    a = ct.load(A, index=(bx, k), shape=(tm, tk),
+                padding_mode=ct.PaddingMode.ZERO)
+    b = ct.load(B, index=(k, by), shape=(tk, tn),
+                padding_mode=ct.PaddingMode.ZERO)
+    acc = ct.mma(a, b, acc)
+
+ct.store(C, index=(bx, by), tile=acc.astype(C.dtype))</code></pre>
+</div>
+<p>Điểm cần nhớ:</p>
+<ul><li>K-loop chạy <code>ceil(K/tk)</code> lần.</li><li>K-tile lẻ được zero-pad.</li><li>Cạnh M/N được xử lý bằng store masked.</li><li>Accumulator FP32 giúp ổn định số học.</li></ul>
+<h3 id="sec-9-2"><span class="h3-num">9.2</span>Reduction và scan<a class="heading-anchor" href="#sec-9-2" aria-label="Liên kết tới mục này">#</a></h3>
+<ul><li>Reduction: gộp tile thành scalar hoặc một hàng scalar.</li><li>Scan: prefix sum/cumsum.</li></ul>
+<p>Khác biệt shape:</p>
+<ul><li><strong>Python</strong> mặc định <strong>bỏ</strong> chiều được reduce; <code>keepdims=True</code> để giữ.</li><li><strong>C++</strong> luôn <strong>giữ</strong> chiều, bảo toàn rank.</li></ul>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">s = ct.sum(x, axis=1)                 # shape (2,)
+s_k = ct.sum(x, axis=1, keepdims=True) # shape (2, 1)</code></pre>
+</div>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">auto row_sums = ct::sum(x, 1_ic);     // shape (2, 1)</code></pre>
+</div>
+<h3 id="sec-9-3"><span class="h3-num">9.3</span>Transpose và permute<a class="heading-anchor" href="#sec-9-3" aria-label="Liên kết tới mục này">#</a></h3>
+<ul><li><code>transpose</code>: đổi hai trục đầu.</li><li><code>permute</code>: hoán vị trục tùy ý.</li></ul>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">ty = ct.transpose(tx)          # (2,4) → (4,2)
+tw = ct.permute(tz, (2, 0, 1))</code></pre>
+</div>
+<p>Dùng khi cần đổi layout giữa các bước (matmul operand, attention block, broadcast).</p>
+<h3 id="sec-9-4"><span class="h3-num">9.4</span>Select/where<a class="heading-anchor" href="#sec-9-4" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Chọn phần tử theo điều kiện boolean tile:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">result = ct.where(cond, x_true, x_false)</code></pre>
+</div>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">auto r = ct::select(cond, t, f);</code></pre>
+</div>
+<h3 id="sec-9-5"><span class="h3-num">9.5</span>Math functions<a class="heading-anchor" href="#sec-9-5" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Các hàm element-wise: <code>add</code>, <code>sub</code>, <code>mul</code>, <code>truediv</code>, <code>floordiv</code>, <code>mod</code>, <code>pow</code>, <code>exp</code>, <code>log</code>, <code>sqrt</code>, <code>rsqrt</code>, <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>tanh</code>, <code>min</code>, <code>max</code>, <code>floor</code>, <code>ceil</code>...</p>
+<h2 id="sec-10"><span class="sec-num">10</span><span class="sec-title">Atomics</span><a class="heading-anchor" href="#sec-10" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-10-1"><span class="h3-num">10.1</span>Hai tình huống<a class="heading-anchor" href="#sec-10-1" aria-label="Liên kết tới mục này">#</a></h3>
+<ol><li><strong>Cross-block contention</strong>: nhiều block cùng cập nhật một địa chỉ global.</li><li><strong>Intra-block contention</strong>: nhiều phần tử của tile cùng ghi một địa chỉ.</li></ol>
+<p>Một atomic trên tile thực hiện <strong>một atomic cho mỗi phần tử</strong>; cả lời gọi <strong>không</strong> atomic. Thứ tự các phần tử là không xác định.</p>
+<h3 id="sec-10-2"><span class="h3-num">10.2</span>Cross-block<a class="heading-anchor" href="#sec-10-2" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">auto partial = ct::sum(tile, 0_ic);
+ct::atomic_add(out, (int)partial,
+               ct::memory_order_relaxed_t{},
+               ct::thread_scope_device_t{});</code></pre>
+</div>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">partial = ct.sum(tile)
+out.tiled_view((1,)).atomic_store_add((0,), partial)</code></pre>
+</div>
+<ul><li><code>thread_scope_device</code>: kết quả visible toàn device.</li><li><code>memory_order_relaxed</code>: đủ cho accumulator một địa chỉ.</li><li>Dạng member <code>atomic_store_add</code> không trả về giá trị cũ, thường nhanh hơn.</li></ul>
+<h3 id="sec-10-3"><span class="h3-num">10.3</span>Intra-block<a class="heading-anchor" href="#sec-10-3" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">auto ptrs = ct::full&lt;ct::tile&lt;int*, ct::shape&lt;16&gt;&gt;&gt;(slot);
+ct::atomic_add(ptrs, ct::iota&lt;i32x16&gt;(),
+               ct::memory_order_relaxed_t{},
+               ct::thread_scope_block_t{});</code></pre>
+</div>
+<p>Ví dụ minh hoạ; nếu chỉ cần cộng tile vào scalar trong block, dùng <strong>reduction</strong> (<code>ct::sum</code>) thay vì 16 atomic.</p>
+<h3 id="sec-10-4"><span class="h3-num">10.4</span>Các phép hỗ trợ<a class="heading-anchor" href="#sec-10-4" aria-label="Liên kết tới mục này">#</a></h3>
+<p><code>atomic_add</code>, <code>atomic_sub</code> (C++), <code>atomic_and</code>, <code>atomic_or</code>, <code>atomic_xor</code>, <code>atomic_max</code>, <code>atomic_min</code>, <code>atomic_xchg</code>, <code>atomic_cas</code>/<code>atomic_compare_exchange</code>.</p>
+<h2 id="sec-11"><span class="sec-num">11</span><span class="sec-title">Optimization hints</span><a class="heading-anchor" href="#sec-11" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-11-1"><span class="h3-num">11.1</span>Hint là gì?<a class="heading-anchor" href="#sec-11-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Metadata gắn vào kernel/call site để hướng dẫn compiler. <strong>Không thay đổi ngữ nghĩa</strong>; compiler có thể bỏ qua.</p>
+<ul><li>Per-construct: chỉ áp dụng cho construct được gắn.</li><li>Có thể per-architecture.</li></ul>
+<h3 id="sec-11-2"><span class="h3-num">11.2</span>C++ <code>cutile::hint</code><a class="heading-anchor" href="#sec-11-2" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">[[ cutile::hint(900,  num_cta_in_cga=4),
+   cutile::hint(1000, num_cta_in_cga=8) ]]
+__tile_global__ void kernel(...) { ... }</code></pre>
+</div>
+<ul><li>Tham số đầu là architecture (900 = sm_90, 1000 = sm_100; 0 = mọi arch).</li><li>Gắn trên function hoặc expression-statement (load/store).</li></ul>
+<h3 id="sec-11-3"><span class="h3-num">11.3</span>Python decorator/call-site<a class="heading-anchor" href="#sec-11-3" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Python</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-python">@ct.kernel(num_ctas=ByTarget(sm_90=4, sm_100=8))
+def kernel(in_, out, TILE: ct.Constant[int]):
+    tile = ct.load(in_, index=(bid,), shape=(TILE,), latency=8)
+    ct.store(out, index=(bid,), tile=tile)
+
+tuned = kernel.replace_hints(num_ctas=8)</code></pre>
+</div>
+<p><code>replace_hints</code> tạo kernel mới với hint khác, có JIT cache riêng — tiện cho autotuning.</p>
+<h3 id="sec-11-4"><span class="h3-num">11.4</span>Các hint chính<a class="heading-anchor" href="#sec-11-4" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Hint</th><th>C++</th><th>Python</th><th>Giá trị</th></tr></thead>
+<tbody>
+<tr><td>CTAs/cluster</td><td><code>num_cta_in_cga</code></td><td><code>num_ctas</code></td><td>1,2,4,8,16</td></tr>
+<tr><td>Occupancy</td><td><code>occupancy</code></td><td><code>occupancy</code></td><td>1–32</td></tr>
+<tr><td>Memory latency</td><td><code>latency</code></td><td><code>latency</code></td><td>1–10</td></tr>
+<tr><td>Allow TMA</td><td><code>allow_tma</code></td><td><code>allow_tma</code></td><td>true/false</td></tr>
+</tbody>
+</table></div>
+<h2 id="sec-12"><span class="sec-num">12</span><span class="sec-title">Mẹo hiệu năng C++</span><a class="heading-anchor" href="#sec-12" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-12-1"><span class="h3-num">12.1</span><code>__restrict__</code><a class="heading-anchor" href="#sec-12-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Khai báo pointer không alias:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">__tile_global__ void copy(float* __restrict__ out,
+                          const float* __restrict__ in)</code></pre>
+</div>
+<p>Nếu compiler biết input/output không overlap, nó có thể song song hóa load/store, interleave đọc/ghi. Nếu có alias, phải bảo đảm thứ tự, sinh code chậm hơn.</p>
+<blockquote class="callout warn"><p><strong>Cảnh báo:</strong> gắn <code>__restrict__</code> khi thực sự không alias; nếu sai là undefined behavior.</p></blockquote>
+<h3 id="sec-12-2"><span class="h3-num">12.2</span><code>assume_aligned(ptr, 16)</code><a class="heading-anchor" href="#sec-12-2" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">in = ct::assume_aligned(in, 16_ic);</code></pre>
+</div>
+<p>Cần cho <code>partition_view</code> dùng <strong>TMA</strong>. Pointer từ <code>cudaMalloc</code> thường đã 16-byte aligned, nhưng hãy chắc chắn.</p>
+<h3 id="sec-12-3"><span class="h3-num">12.3</span>Ưu tiên <code>partition_view</code><a class="heading-anchor" href="#sec-12-3" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Có cấu trúc → TMA. Gather/scatter từng phần tử chậm hơn nhiều.</p>
+<h3 id="sec-12-4"><span class="h3-num">12.4</span><code>ct::irange</code><a class="heading-anchor" href="#sec-12-4" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Dùng range có cấu trúc thay vì vòng <code>for</code> thủ công để compiler pipeline/vectorize.</p>
+<h2 id="sec-13"><span class="sec-num">13</span><span class="sec-title">Thực hành</span><a class="heading-anchor" href="#sec-13" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-13-1"><span class="h3-num">13.1</span>Bài tập cơ bản<a class="heading-anchor" href="#sec-13-1" aria-label="Liên kết tới mục này">#</a></h3>
+<ol><li>Viết <code>vec_add</code> bằng cả SIMT và Tile; so sánh số dòng code.</li><li>Chạy với <code>N</code> không chia hết tile size; dùng masked load/store.</li><li>Đổi tile shape 32, 64, 128; đo thời gian.</li><li>Viết reduction tổng một mảng bằng <code>ct.sum</code> / <code>ct::sum</code>.</li><li>Thử <code>gather/scatter</code> với permutation đơn giản.</li></ol>
+<h3 id="sec-13-2"><span class="h3-num">13.2</span>Bài tập nâng cao<a class="heading-anchor" href="#sec-13-2" aria-label="Liên kết tới mục này">#</a></h3>
+<ol><li>Viết GEMM tile 32×32×16 với <code>mma</code>; so sánh với SIMT + shared memory.</li><li>Dùng <code>ByTarget</code>/<code>cutile::hint</code> để đặt <code>num_ctas</code> khác nhau cho sm_90/sm_100.</li><li>Dùng <code>replace_hints</code> để autotune <code>occupancy</code>/<code>latency</code>.</li><li>Đo ảnh hưởng của <code>__restrict__</code> và <code>assume_aligned</code> bằng Nsight Compute.</li></ol>
+<h2 id="sec-14"><span class="sec-num">14</span><span class="sec-title">Bẫy thường gặp</span><a class="heading-anchor" href="#sec-14" aria-label="Liên kết tới mục này">#</a></h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Bẫy</th><th>Thực tế</th></tr></thead>
+<tbody>
+<tr><td>Tile shape không phải lũy thừa 2</td><td>Không hợp lệ; mỗi chiều phải là power of two.</td></tr>
+<tr><td>Launch tile kernel với thread/block ≠ 1</td><td>Sai; tham số thứ hai phải là 1.</td></tr>
+<tr><td>Gọi <code>__device__</code> từ <code>__tile__</code></td><td>Hiện không được hỗ trợ; tách code hoặc dùng SIMT.</td></tr>
+<tr><td>Quên masked load ở tile cuối</td><td>OOB undefined behavior.</td></tr>
+<tr><td>Nghĩ một atomic call là atomic toàn bộ</td><td>Mỗi phần tử atomic riêng; thứ tự không xác định.</td></tr>
+<tr><td>Dùng gather cho truy cập đều</td><td>Chậm hơn partition_view/TMA.</td></tr>
+<tr><td>Quên <code>assume_aligned</code></td><td>Compiler không dùng TMA.</td></tr>
+<tr><td>Truyền shape runtime vào factory</td><td>Shape phải compile-time; dùng <code>Constant</code>/<code>_ic</code>.</td></tr>
+</tbody>
+</table></div>
+<h2 id="sec-15"><span class="sec-num">15</span><span class="sec-title">Tóm tắt</span><a class="heading-anchor" href="#sec-15" aria-label="Liên kết tới mục này">#</a></h2>
+<ul><li><strong>CUDA Tile</strong> nâng mức trừu tượng từ thread lên <strong>tile</strong>, compiler lo ánh xạ xuống hardware thread.</li><li>Có trong Python (<code>cuda.tile</code>) và C++ (<code>cuda::tiles</code>, CUDA 13.3+), chung backend <strong>Tile IR</strong>.</li><li><strong>Tile</strong> là mảng đa chiều, shape/dtype compile-time, mỗi chiều lũy thừa 2, value semantics.</li><li><strong>Tile-space load/store</strong> qua <code>partition_view</code>/<code>tiled_view</code>; xử lý biên bằng masked/padding.</li><li><strong>Gather/scatter</strong> cho truy cập bất quy tắc; chậm hơn partition view.</li><li><strong>Control flow</strong> một path mỗi block; loop dùng <code>irange</code>/<code>range</code>.</li><li><strong>Primitives</strong>: matmul/mma, reduction, transpose, select, math.</li><li><strong>Atomic</strong> theo từng phần tử; dùng đúng scope/order.</li><li><strong>Hint</strong> tinh chỉnh compiler; <strong><code>__restrict__</code> + alignment + partition_view + irange</strong> là bộ mẹo C++ cơ bản.</li></ul>
+<h2 id="sec-16"><span class="sec-num">16</span><span class="sec-title">Câu hỏi ôn tập</span><a class="heading-anchor" href="#sec-16" aria-label="Liên kết tới mục này">#</a></h2>
+<ol><li>Tile khác SIMT ở mức trừu tượng nào?</li><li>Kể tên hai ngôn ngữ/namespace của CUDA Tile và phiên bản C++ tối thiểu.</li><li>Vì sao tham số thứ hai khi launch tile kernel phải bằng 1?</li><li>Tile shape có ràng buộc gì? Vì sao?</li><li><code>partition_view</code> là gì? Nó giúp gì cho TMA?</li><li>Phân biệt <code>load</code> và <code>load_masked</code>.</li><li>Khi nào dùng gather/scatter?</li><li><code>mma</code> khác <code>matmul</code> ở điểm nào?</li><li>Vì sao atomic trên tile không phải là một atomic duy nhất?</li><li>Nêu 4 mẹo hiệu năng C++ của Tile.</li></ol>
+<details class="answers"><summary><strong>Đáp án gợi ý</strong></summary><div class="answers-body">
+<ol><li>SIMT nghĩ theo từng thread; Tile nghĩ theo cả block, compiler tự ánh xạ thread.</li><li>Python <code>cuda.tile</code>; C++ <code>cuda::tiles</code>; C++ có từ CUDA 13.3.</li><li>Vì compiler tự quyết định số thread thật trong block; tham số đó chỉ là placeholder bắt buộc.</li><li>Mỗi chiều phải là lũy thừa của 2, shape/dtype compile-time; để compiler sinh mã chuyên biệt và tối ưu.</li><li>Là view chia array thành grid các tile không overlap; cho phép load/store theo tile-space và lower sang TMA.</li><li><code>load</code> giả định tile nằm trong biên (OOB undefined); <code>load_masked</code> xử lý tile mép, OOB được pad (mặc định 0).</li><li>Khi access pattern không đều: lookup table, permutation, index gián tiếp.</li><li><code>matmul</code> là <code>a @ b</code>; <code>mma</code> là <code>a @ b + acc</code>, giữ accumulator qua nhiều K-tile.</li><li>Mỗi phần tử của tile thực hiện một atomic riêng; cả lời gọi không phải giao dịch nguyên tử duy nhất, thứ tự không xác định.</li><li><code>__restrict__</code>, <code>assume_aligned(16)</code>, ưu tiên <code>partition_view</code>, dùng <code>ct::irange</code>.</li></ol>
+</div></details>
+<h2 id="sec-17"><span class="sec-num">17</span><span class="sec-title">Thuật ngữ</span><a class="heading-anchor" href="#sec-17" aria-label="Liên kết tới mục này">#</a></h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Thuật ngữ</th><th>Giải thích</th></tr></thead>
+<tbody>
+<tr><td><strong>CUDA Tile</strong></td><td>Mô hình lập trình theo tile, compiler quản lý song song trong block.</td></tr>
+<tr><td><strong>Tile</strong></td><td>Mảng đa chiều, shape/dtype compile-time, value semantics.</td></tr>
+<tr><td><strong>Tile-space</strong></td><td>Cách ánh xạ array → grid các tile.</td></tr>
+<tr><td><strong>Partition view</strong></td><td>View chia array thành tile đều, không overlap.</td></tr>
+<tr><td><strong>Masked load/store</strong></td><td>Load/store an toàn cho tile mép.</td></tr>
+<tr><td><strong>MMA</strong></td><td>Matrix multiply-accumulate.</td></tr>
+<tr><td><strong>TMA</strong></td><td>Tensor Memory Accelerator, tăng tốc copy tile.</td></tr>
+<tr><td><strong>Hint</strong></td><td>Metadata hướng dẫn compiler, không đổi ngữ nghĩa.</td></tr>
+<tr><td><strong>Tile IR</strong></td><td>Backend trung gian chung của CuTile Python/C++.</td></tr>
+</tbody>
+</table></div>
+<h2 id="sec-18"><span class="sec-num">18</span><span class="sec-title">Tài liệu tham khảo</span><a class="heading-anchor" href="#sec-18" aria-label="Liên kết tới mục này">#</a></h2>
+<ol><li>NVIDIA, <em>CUDA Programming Guide v13.5</em>, §2.4 Writing Tile Kernels — <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-tile-kernels.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-tile-kernels.html</a></li><li>NVIDIA, <em>CUDA Tile C++ API Reference</em> — <a href="https://docs.nvidia.com/cuda/cuda-tile/" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/cuda-tile/</a></li><li>NVIDIA, <em>cuTile Python</em> — <a href="https://docs.nvidia.com/cuda/cutile-python/" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/cutile-python/</a></li><li>NVIDIA, <em>CUDA Programming Guide</em>, §2.3 Writing SIMT Kernels — <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html</a></li></ol>
+<nav class="lesson-nav" aria-label="Chuyển bài giảng">
+<a class="lesson-nav-card prev" href="../2-3-simt-kernels/index.html">
+  <small>Bài trước</small>
+  <strong><span class="arrow">←</span>2.3 Viết kernel SIMT</strong>
+</a>
+<a class="lesson-nav-card next" href="../2-5-async-execution/index.html">
+  <small>Bài tiếp theo</small>
+  <strong>2.5 Thực thi bất đồng bộ <span class="arrow">→</span></strong>
+</a>
+</nav>
+    </article>
+
+    <footer class="doc-footer">
+      <div class="footer-card">
+        <div class="footer-mark">CUDA</div>
+        <div>
+          <strong>Bài giảng 2.4 — Viết kernel Tile</strong>
+          <p>Biên soạn từ NVIDIA CUDA Programming Guide v13.5, mục 2.4. Dùng cho mục đích giảng dạy.</p>
+        </div>
+      </div>
+      <p class="license">Nội dung gốc © 2007–2026 NVIDIA Corporation &amp; affiliates. Hình ảnh được tải từ tài liệu chính thức của NVIDIA và giữ nguyên bản quyền tương ứng. Bản dịch và phần trình bày phục vụ học tập, không phải ấn phẩm chính thức của NVIDIA.</p>
+    </footer>
+  </main>
+</div>
+
+<a class="backtop" href="#top" aria-label="Về đầu trang">↑</a>
+
+<script>
+(function () {
+  'use strict';
+
+  var body = document.body;
+  var topbar = document.querySelector('.topbar');
+  var progress = document.getElementById('progress');
+  var backtop = document.querySelector('.backtop');
+  var menuBtn = document.querySelector('.menu-btn');
+  var overlay = document.querySelector('.overlay');
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+  var headings = tocLinks
+    .map(function (link) {
+      return document.getElementById(link.getAttribute('href').slice(1));
+    })
+    .filter(Boolean);
+
+  function setActive(id) {
+    tocLinks.forEach(function (link) {
+      var isActive = link.getAttribute('href') === '#' + id;
+      link.classList.toggle('active', isActive);
+      if (isActive) {
+        link.setAttribute('aria-current', 'true');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  var ticking = false;
+
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(function () {
+      var doc = document.documentElement;
+      var y = window.scrollY || doc.scrollTop;
+      var max = doc.scrollHeight - window.innerHeight;
+
+      if (progress) {
+        progress.style.width = (max > 0 ? Math.min(100, (y / max) * 100) : 0) + '%';
+      }
+
+      if (backtop) {
+        backtop.classList.toggle('show', y > 680);
+      }
+
+      var offset = (topbar ? topbar.offsetHeight : 58) + 48;
+      var current = headings.length ? headings[0].id : '';
+      for (var i = 0; i < headings.length; i += 1) {
+        if (headings[i].getBoundingClientRect().top <= offset) {
+          current = headings[i].id;
+        } else {
+          break;
+        }
+      }
+      if (current) setActive(current);
+      ticking = false;
+    });
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      body.classList.toggle('nav-open');
+      menuBtn.setAttribute('aria-expanded', body.classList.contains('nav-open') ? 'true' : 'false');
+    });
+  }
+
+  if (overlay) {
+    overlay.addEventListener('click', function () {
+      body.classList.remove('nav-open');
+      if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  tocLinks.forEach(function (link) {
+    link.addEventListener('click', function () {
+      body.classList.remove('nav-open');
+      if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+    });
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      body.classList.remove('nav-open');
+      if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  function legacyCopy(text) {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '-1000px';
+    document.body.appendChild(area);
+    area.select();
+    try {
+      document.execCommand('copy');
+    } catch (error) {
+      /* ignore */
+    }
+    document.body.removeChild(area);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.copy-btn'), function (button) {
+    button.addEventListener('click', function () {
+      var block = button.closest('.code-block');
+      var code = block ? block.querySelector('code') : null;
+      if (!code) return;
+      var text = code.innerText;
+      var original = button.textContent;
+
+      function done() {
+        button.textContent = 'Đã chép';
+        button.classList.add('copied');
+        window.setTimeout(function () {
+          button.textContent = original;
+          button.classList.remove('copied');
+        }, 1800);
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          legacyCopy(text);
+          done();
+        });
+      } else {
+        legacyCopy(text);
+        done();
+      }
+    });
+  });
+})();
+
+/* lab-runner.js — soạn và chạy lab ngay trong trang bài giảng.
+ *
+ * Cần server cục bộ:  node tools/serve.js  rồi mở http://127.0.0.1:4173/...
+ * Mỗi link tới "labs/exercises/<file>" được gắn thêm nút "▶ Làm ngay".
+ * Trang /runner/ dùng cùng mã này ở chế độ toàn màn hình (chọn bài ở đầu trang).
+ */
+(function () {
+  'use strict';
+
+  const CM = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/';
+  const HDR = { 'X-Lab-Runner': '1' };
+  const isHttp = /^https?:$/.test(location.protocol);
+
+  // ------------------------------------------------------------ tiện ích
+  const $ = (tag, attrs = {}, ...kids) => {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') el.className = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const kid of kids) if (kid != null) el.append(kid);
+    return el;
+  };
+  const api = async (url, opts = {}) => {
+    const r = await fetch(url, { ...opts, headers: { ...HDR, ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) } });
+    if (!r.ok) {
+      let msg = r.statusText;
+      try { msg = (await r.json()).error || msg; } catch (e) { /* bỏ qua */ }
+      throw new Error(msg);
+    }
+    return r;
+  };
+  const loadScript = (src) => new Promise((ok, fail) => {
+    const s = $('script', { src });
+    s.onload = ok;
+    s.onerror = fail;
+    document.head.append(s);
+  });
+  const loadCss = (href) => document.head.append($('link', { rel: 'stylesheet', href }));
+
+  // Bài giảng hiện tại: thư mục cha của trang, vd. /2-3-simt-kernels/index.html
+  function currentLecture() {
+    const m = location.pathname.match(/\/(\d-\d-[a-z0-9-]+|project-[a-z0-9-]+)\//);
+    return m ? m[1] : null;
+  }
+
+  // ------------------------------------------------------------ editor
+  let cmReady = null;
+  function ensureCodeMirror() {
+    if (!cmReady) {
+      cmReady = (async () => {
+        loadCss(CM + 'codemirror.min.css');
+        await loadScript(CM + 'codemirror.min.js');
+        await Promise.all([
+          loadScript(CM + 'mode/clike/clike.min.js'),
+          loadScript(CM + 'mode/python/python.min.js'),
+          loadScript(CM + 'mode/powershell/powershell.min.js'),
+          loadScript(CM + 'addon/edit/matchbrackets.min.js')
+        ]);
+        return window.CodeMirror;
+      })().catch(() => null);
+    }
+    return cmReady;
+  }
+  const modeFor = (f) => (/\.py$/.test(f) ? 'python' : /\.ps1$/.test(f) ? 'powershell' : 'text/x-c++src');
+
+  // Bọc CodeMirror hoặc textarea sau cùng một giao diện nhỏ.
+  async function makeEditor(host, onChange, onSave, onRun) {
+    const CodeMirror = await ensureCodeMirror();
+    if (CodeMirror) {
+      const cm = CodeMirror(host, {
+        lineNumbers: true, indentUnit: 4, tabSize: 4, indentWithTabs: false, matchBrackets: true,
+        extraKeys: {
+          Tab: (c) => c.replaceSelection('    '),
+          'Ctrl-S': () => onSave(), 'Cmd-S': () => onSave(),
+          'Ctrl-Enter': () => onRun(), 'Cmd-Enter': () => onRun()
+        }
+      });
+      cm.on('change', onChange);
+      return {
+        get: () => cm.getValue(),
+        set: (t, f) => { cm.setOption('mode', modeFor(f)); cm.setValue(t); cm.clearHistory(); },
+        jumpTo: (re) => {
+          const lines = cm.getValue().split('\n');
+          const i = lines.findIndex((l) => re.test(l));
+          if (i >= 0) { cm.scrollIntoView({ line: Math.max(0, i - 3), ch: 0 }, 80); cm.setCursor({ line: i, ch: lines[i].length }); }
+        },
+        refresh: () => cm.refresh(),
+        focus: () => cm.focus()
+      };
+    }
+    const ta = $('textarea', { class: 'lr-textarea', spellcheck: 'false' });
+    ta.addEventListener('input', onChange);
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') { e.preventDefault(); document.execCommand('insertText', false, '    '); }
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); onSave(); }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); onRun(); }
+    });
+    host.append(ta);
+    return {
+      get: () => ta.value,
+      set: (t) => { ta.value = t; },
+      jumpTo: (re) => {
+        const i = ta.value.search(new RegExp(re.source, 'm'));
+        if (i >= 0) { ta.setSelectionRange(i, i); ta.blur(); ta.focus(); }
+      },
+      refresh: () => {},
+      focus: () => ta.focus()
+    };
+  }
+
+  // ------------------------------------------------------------ panel
+  class Runner {
+    constructor({ standalone = false } = {}) {
+      this.standalone = standalone;
+      this.lecture = null;
+      this.file = null;
+      this.dirty = false;
+      this.viewing = 'exercises';
+      this.build();
+    }
+
+    build() {
+      this.selLecture = $('select', { class: 'lr-select', 'aria-label': 'Bài', onchange: () => this.open(this.selLecture.value) });
+      this.selFile = $('select', { class: 'lr-select', 'aria-label': 'File', onchange: () => this.pickFile(this.selFile.value) });
+      this.selTarget = $('select', { class: 'lr-select', 'aria-label': 'Chạy chương trình' });
+      this.inFlags = $('input', { class: 'lr-flags', placeholder: 'cờ nvcc/cl thêm (tùy chọn)', 'aria-label': 'Cờ biên dịch' });
+      this.btnRun = $('button', { class: 'lr-btn lr-primary', onclick: () => this.run('exercises'), title: 'Lưu và chạy (Ctrl+Enter)' }, '▶ Chạy');
+      this.btnSol = $('button', { class: 'lr-btn', onclick: () => this.run('solutions'), title: 'Chạy lời giải để so số đo' }, 'Chạy lời giải');
+      this.btnStop = $('button', { class: 'lr-btn', onclick: () => this.stop(), disabled: true }, '■ Dừng');
+      this.btnSave = $('button', { class: 'lr-btn', onclick: () => this.save(), title: 'Ctrl+S' }, 'Lưu');
+      this.btnView = $('button', { class: 'lr-btn', onclick: () => this.toggleSolution() }, 'Xem lời giải');
+      this.btnReset = $('button', { class: 'lr-btn lr-danger', onclick: () => this.reset() }, 'Khôi phục đề');
+      this.status = $('span', { class: 'lr-status' }, '');
+      this.editorHost = $('div', { class: 'lr-editor' });
+      this.out = $('pre', { class: 'lr-out', 'aria-live': 'polite' });
+      this.banner = $('div', { class: 'lr-banner', hidden: true });
+      const head = $('div', { class: 'lr-head' },
+        $('div', { class: 'lr-title' }, $('b', {}, 'Lab runner'), this.standalone ? this.selLecture : null, this.selFile, this.status),
+        this.standalone ? null : $('button', { class: 'lr-btn lr-close', onclick: () => this.close(), 'aria-label': 'Đóng' }, '✕'));
+      const bar = $('div', { class: 'lr-bar' },
+        $('label', { class: 'lr-lbl' }, 'Chạy'), this.selTarget, this.inFlags, this.btnRun, this.btnStop,
+        $('span', { class: 'lr-sep' }), this.btnSave, this.btnView, this.btnSol, this.btnReset);
+      const split = $('div', { class: 'lr-split' }, this.editorHost,
+        $('div', { class: 'lr-outwrap' }, $('div', { class: 'lr-outhead' }, 'Kết quả',
+          $('button', { class: 'lr-link', onclick: () => { this.out.textContent = ''; } }, 'xóa')), this.out));
+      this.resizer = $('div', { class: 'lr-resize', title: 'Kéo để đổi độ rộng', 'aria-hidden': 'true' });
+      this.root = $('section', { class: 'lr' + (this.standalone ? ' lr-standalone' : ''), role: 'dialog', 'aria-label': 'Lab runner', hidden: !this.standalone },
+        this.resizer, head, this.banner, bar, split);
+      (this.standalone ? document.querySelector('#lr-mount') || document.body : document.body).append(this.root);
+
+      this.editorReady = makeEditor(this.editorHost, () => this.markDirty(true), () => this.save(), () => this.run('exercises'));
+      // Esc chỉ đóng khi đang phủ toàn màn hình (màn hình hẹp); khi gắn cạnh thì dùng nút ✕.
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !this.standalone && !this.root.hidden && !this.root.classList.contains('lr-dock')) this.close();
+      });
+      this.width = (() => { try { return Number(localStorage.getItem('lr-width')) || 0; } catch (e) { return 0; } })();
+      window.addEventListener('resize', () => this.layout());
+      this.initResize();
+      window.addEventListener('beforeunload', (e) => { if (this.dirty) { e.preventDefault(); e.returnValue = ''; } });
+    }
+
+    // ---- bố cục: gắn cạnh phải (màn hình rộng) hoặc phủ toàn màn hình (màn hình hẹp)
+    clampWidth(w) {
+      const min = 380, max = Math.max(min, innerWidth - 420);
+      return Math.round(Math.min(max, Math.max(min, w || innerWidth * 0.46)));
+    }
+
+    // Phần tử đang ở gần đầu màn hình đọc: dùng để giữ chỗ khi bài giảng đổi độ rộng.
+    // Dò nhiều điểm từ đầu vùng đọc xuống, lấy phần tử "nhỏ" đầu tiên (đoạn văn, dòng
+    // danh sách, khối code...) — bỏ qua các khối bao lớn như <article>.
+    readingAnchor() {
+      const topbar = document.querySelector('.topbar');
+      const top = (topbar ? topbar.getBoundingClientRect().bottom : 0) + 16;
+      const right = !this.root.hidden && this.root.classList.contains('lr-dock') ? this.root.getBoundingClientRect().left : innerWidth;
+      for (let y = top; y < Math.min(innerHeight, top + 400); y += 24) {
+        for (const fx of [0.45, 0.3, 0.6]) {
+          const el = document.elementFromPoint(Math.max(20, right * fx), y);
+          if (!el || this.root.contains(el) || el === document.body || el === document.documentElement) continue;
+          const r = el.getBoundingClientRect();
+          if (r.height > 0 && r.height < innerHeight * 0.6) return el;
+        }
+      }
+      return null;
+    }
+
+    // Tắt scroll anchoring của trình duyệt trong lúc đổi bố cục (mình tự cuộn bù).
+    holdAnchoring() {
+      const html = document.documentElement;
+      html.classList.add('lr-noanchor');
+      clearTimeout(this.anchorTimer);
+      this.anchorTimer = setTimeout(() => html.classList.remove('lr-noanchor'), 300);
+    }
+
+    layout(anchor) {
+      if (this.standalone) return;
+      const html = document.documentElement;
+      this.holdAnchoring();
+      const open = !this.root.hidden;
+      const dock = open && innerWidth >= 900;
+      anchor = anchor || this.readingAnchor();
+      const before = anchor ? anchor.getBoundingClientRect().top : 0;
+      this.root.classList.toggle('lr-dock', dock);
+      html.classList.toggle('lr-docked', dock);
+      html.classList.toggle('lr-lock', open && !dock);
+      if (dock) {
+        const w = this.clampWidth(this.width);
+        html.style.setProperty('--lr-w', w + 'px');
+        html.classList.toggle('lr-narrow', innerWidth - w < 1100);   // bài giảng hẹp: ẩn mục lục
+      } else {
+        html.classList.remove('lr-narrow');
+      }
+      // Chữ dàn lại theo độ rộng mới -> cuộn bù để chỗ đang đọc đứng yên.
+      if (anchor && anchor.isConnected) {
+        const delta = anchor.getBoundingClientRect().top - before;
+        if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' });
+      }
+      this.editorReady.then((ed) => ed.refresh());
+    }
+
+    initResize() {
+      const html = document.documentElement;
+      this.resizer.addEventListener('pointerdown', (e) => {
+        if (!this.root.classList.contains('lr-dock')) return;
+        e.preventDefault();
+        this.resizer.setPointerCapture(e.pointerId);
+        html.classList.add('lr-resizing');
+        const move = (ev) => {
+          this.holdAnchoring();
+          this.width = this.clampWidth(innerWidth - ev.clientX);
+          html.style.setProperty('--lr-w', this.width + 'px');
+          html.classList.toggle('lr-narrow', innerWidth - this.width < 1100);
+          if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' });
+        };
+        this.holdAnchoring();
+        const anchor = this.readingAnchor();
+        const before = anchor ? anchor.getBoundingClientRect().top : 0;
+        const up = () => {
+          html.classList.remove('lr-resizing');
+          this.holdAnchoring();
+          if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' });
+          this.resizer.removeEventListener('pointermove', move);
+          this.resizer.removeEventListener('pointerup', up);
+          try { localStorage.setItem('lr-width', String(this.width)); } catch (err) { /* bỏ qua */ }
+          this.layout(anchor);
+        };
+        this.resizer.addEventListener('pointermove', move);
+        this.resizer.addEventListener('pointerup', up);
+      });
+      // Nhấp đúp tay nắm: về độ rộng mặc định
+      this.resizer.addEventListener('dblclick', () => {
+        this.width = 0;
+        try { localStorage.removeItem('lr-width'); } catch (err) { /* bỏ qua */ }
+        this.layout();
+      });
+    }
+
+    // Nạp nội dung bằng chương trình: không tính là người học sửa.
+    async setContent(text, file) {
+      const ed = await this.editorReady;
+      this.loading = true;
+      try { ed.set(text, file); } finally { this.loading = false; }
+    }
+
+    markDirty(d) {
+      if (this.loading || this.viewing !== 'exercises') return;
+      this.dirty = d;
+      this.status.textContent = d ? '● chưa lưu' : '';
+    }
+
+    async open(lecture, file, anchor) {
+      if (this.dirty && !confirm('Bạn có thay đổi chưa lưu. Bỏ qua?')) return;
+      const wasHidden = this.root.hidden;
+      this.root.hidden = false;
+      if (wasHidden) this.layout(anchor);
+      const ed = await this.editorReady;
+      try {
+        const info = await (await api(`/api/labs?lecture=${encodeURIComponent(lecture)}`)).json();
+        this.lecture = lecture;
+        this.selFile.replaceChildren(...info.files.map((f) => $('option', { value: f }, f)));
+        this.selTarget.replaceChildren(...info.targets.map((t) => $('option', { value: t.id }, t.label)));
+        if (this.standalone) this.selLecture.value = lecture;
+        await this.pickFile(file && info.files.includes(file) ? file : info.files[0], true);
+      } catch (e) {
+        this.say(`Không mở được lab: ${e.message}`);
+      }
+      ed.refresh();
+    }
+
+    async pickFile(f, skipConfirm) {
+      if (!skipConfirm && this.dirty && !confirm('Bạn có thay đổi chưa lưu. Bỏ qua?')) { this.selFile.value = this.file; return; }
+      const ed = await this.editorReady;
+      this.file = f;
+      this.selFile.value = f;
+      this.viewing = 'exercises';
+      this.btnView.textContent = 'Xem lời giải';
+      this.btnRun.textContent = '▶ Chạy';
+      this.banner.hidden = true;
+      const { content } = await (await api(`/api/file?lecture=${this.lecture}&src=exercises&path=${encodeURIComponent(f)}`)).json();
+      await this.setContent(content, f);
+      this.markDirty(false);
+      ed.jumpTo(/TODO: viết code ở đây|TODO\(/);
+      // Chọn mục chạy tương ứng file
+      const base = f.replace(/\.(cu|cpp|py|h|cuh|ps1)$/, '');
+      const opts = [...this.selTarget.options].map((o) => o.value);
+      const dir = f.includes('/') ? f.split('/')[0] : null;
+      const match = opts.find((o) => o.replace(/\.(cu|cpp|py)$/, '') === base) || (dir && opts.find((o) => o.startsWith(dir + '/')));
+      if (match) this.selTarget.value = match;
+    }
+
+    async save() {
+      if (this.viewing !== 'exercises' || !this.file) return true;
+      const ed = await this.editorReady;
+      try {
+        await api('/api/file', { method: 'PUT', body: JSON.stringify({ lecture: this.lecture, path: this.file, content: ed.get() }) });
+        this.markDirty(false);
+        this.status.textContent = '✓ đã lưu';
+        setTimeout(() => { if (!this.dirty) this.status.textContent = ''; }, 1500);
+        return true;
+      } catch (e) {
+        this.say(`Không lưu được: ${e.message}`);
+        return false;
+      }
+    }
+
+    async toggleSolution() {
+      const ed = await this.editorReady;
+      if (this.viewing === 'exercises') {
+        if (this.dirty) await this.save();
+        if (!confirm('Mở lời giải? Hãy thử tự làm trước — xem lời giải sớm sẽ mất phần học.')) return;
+        const r = await api(`/api/file?lecture=${this.lecture}&src=solutions&path=${encodeURIComponent(this.file)}`).catch(() => null);
+        if (!r) return this.say('File này không có lời giải riêng.');
+        const text = (await r.json()).content;
+        this.dirty = false;
+        this.status.textContent = '';
+        this.viewing = 'solutions';
+        await this.setContent(text, this.file);
+        this.btnView.textContent = 'Quay lại bài làm';
+        this.btnRun.textContent = '▶ Chạy lời giải';
+        this.banner.textContent = 'Đang xem LỜI GIẢI (chỉ đọc, sửa ở đây sẽ không được lưu). Nút Chạy lúc này chạy lời giải.';
+        this.banner.hidden = false;
+      } else {
+        await this.pickFile(this.file, true);
+      }
+    }
+
+    async reset() {
+      if (!confirm(`Khôi phục "${this.file}" về đề gốc? Toàn bộ code bạn viết trong file này sẽ mất.`)) return;
+      try {
+        const r = await (await api('/api/reset', { method: 'POST', body: JSON.stringify({ lecture: this.lecture, path: this.file }) })).json();
+        await this.pickFile(this.file, true);
+        this.say(r.log || 'Đã khôi phục.');
+      } catch (e) {
+        this.say(`Không khôi phục được: ${e.message}`);
+      }
+    }
+
+    say(text) {
+      this.out.append($('span', { class: 'lr-note' }, text + '\n'));
+      this.out.scrollTop = this.out.scrollHeight;
+    }
+
+    static classify(line) {
+      if (/^\[xong/.test(line)) return /exit 0 ·/.test(line) ? 'lr-cmd' : 'lr-bad';
+      if (/deu dung|\(0 FAIL\)/.test(line)) return 'lr-good';
+      if (/\bFAIL\b|\berror\b|\bError\b|fatal|lỗi|Traceback/.test(line)) return 'lr-bad';
+      if (/\bOK\b/.test(line)) return 'lr-good';
+      if (/^\$ /.test(line)) return 'lr-cmd';
+      return '';
+    }
+
+    // Stream có thể cắt ngang một dòng: gom tới khi đủ dòng rồi mới tô màu.
+    appendOutput(text, flush = false) {
+      const atBottom = this.out.scrollHeight - this.out.scrollTop - this.out.clientHeight < 40;
+      this.pending = (this.pending || '') + text;
+      const parts = this.pending.split(/(?<=\n)/);
+      this.pending = flush || parts[parts.length - 1].endsWith('\n') ? '' : parts.pop();
+      for (const line of parts) {
+        const cls = Runner.classify(line);
+        if (cls === 'lr-good') this.tally.ok++;
+        if (cls === 'lr-bad' && !/^\[xong/.test(line)) this.tally.fail++;
+        this.out.append(cls ? $('span', { class: cls }, line) : document.createTextNode(line));
+      }
+      if (atBottom) this.out.scrollTop = this.out.scrollHeight;
+    }
+
+    summarize() {
+      const { ok, fail } = this.tally;
+      if (fail) this.out.append($('span', { class: 'lr-sum lr-sum-bad' }, `✗ còn ${fail} dòng FAIL/lỗi — xem các dòng đỏ ở trên.\n`));
+      else if (ok) this.out.append($('span', { class: 'lr-sum lr-sum-good' }, `✓ ${ok} dòng OK, không có FAIL.\n`));
+      else this.out.append($('span', { class: 'lr-sum' }, 'Lab này không tự chấm OK/FAIL — đọc số đo và trả lời câu hỏi trong đề.\n'));
+      this.out.scrollTop = this.out.scrollHeight;
+    }
+
+    async run(src) {
+      if (this.running) return;
+      if (this.viewing === 'solutions') src = 'solutions';   // đang xem lời giải thì chạy đúng thứ đang xem
+      if (src === 'exercises' && this.viewing === 'exercises' && !(await this.save())) return;
+      this.running = true;
+      this.btnRun.disabled = this.btnSol.disabled = true;
+      this.btnStop.disabled = false;
+      this.out.textContent = '';
+      this.pending = '';
+      this.tally = { ok: 0, fail: 0 };
+      this.say(src === 'solutions' ? '— chạy LỜI GIẢI —' : '— chạy bài làm của bạn —');
+      try {
+        const r = await api('/api/run', {
+          method: 'POST',
+          body: JSON.stringify({ lecture: this.lecture, target: this.selTarget.value, src, flags: this.inFlags.value })
+        });
+        const reader = r.body.getReader();
+        const dec = new TextDecoder();
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          this.appendOutput(dec.decode(value, { stream: true }));
+        }
+        this.appendOutput(dec.decode(), true);
+        this.summarize();
+      } catch (e) {
+        this.say(`Không chạy được: ${e.message}`);
+      } finally {
+        this.running = false;
+        this.btnRun.disabled = this.btnSol.disabled = false;
+        this.btnStop.disabled = true;
+      }
+    }
+
+    async stop() { await api('/api/stop', { method: 'POST', body: '{}' }).catch(() => {}); }
+
+    close() {
+      if (this.dirty && !confirm('Bạn có thay đổi chưa lưu. Đóng luôn?')) return;
+      const anchor = this.readingAnchor();   // lấy trước khi ẩn bảng
+      this.root.hidden = true;
+      this.layout(anchor);
+    }
+  }
+
+  // ------------------------------------------------------------ gắn vào trang
+  async function serverUp() {
+    if (!isHttp) return false;
+    try { await api('/api/ping'); return true; } catch (e) { return false; }
+  }
+
+  async function initLecturePage(upPromise) {
+    const lecture = currentLecture();
+    const links = [...document.querySelectorAll('a[href*="labs/exercises/"], a[href^="exercises/"]')];
+    if (!lecture || !links.length) return;
+    const up = await upPromise;
+    let runner = null;
+    let hinted = false;
+    for (const a of links) {
+      const m = a.getAttribute('href').match(/exercises\/(.+)$/);
+      if (!m) continue;
+      const file = decodeURIComponent(m[1]).replace(/\/$/, '');
+      if (up) {
+        const btn = $('button', { class: 'lr-launch', type: 'button', title: 'Mở trình soạn và chạy ngay trong trang' }, '▶ Làm ngay');
+        btn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          runner = runner || new Runner();
+          // file là thư mục (vd. lab2_sepcomp/build.ps1 hoặc lab2_own_kernel/run.py) vẫn mở đúng
+          runner.open(lecture, file, btn);   // giữ đoạn đề bài vừa bấm ở nguyên chỗ trên màn hình
+        });
+        a.after(' ', btn);
+      } else if (!hinted) {
+        hinted = true;
+        a.closest('p, li, td')?.append($('span', { class: 'lr-hint' },
+          ' · Muốn gõ code và chạy ngay trong trang: chạy ', $('code', {}, 'node tools/serve.js'),
+          ' rồi mở bài này qua ', $('code', {}, 'http://127.0.0.1:4173/'), '.'));
+      }
+    }
+  }
+
+  async function initStandalone(mount) {
+    if (!(await serverUp())) {
+      mount.append($('p', { class: 'lr-hint' }, 'Không kết nối được server. Chạy ', $('code', {}, 'node tools/serve.js'),
+        ' trong thư mục bai-giang-cuda-chuong-2 rồi mở ', $('code', {}, 'http://127.0.0.1:4173/runner/'), '.'));
+      return;
+    }
+    const lectures = JSON.parse(mount.dataset.lectures || '[]');
+    const runner = new Runner({ standalone: true });
+    runner.selLecture.replaceChildren(...lectures.map(([id, label]) => $('option', { value: id }, label)));
+    const want = new URLSearchParams(location.search);
+    runner.open(want.get('lecture') || lectures[0][0], want.get('file') || undefined);
+  }
+
+  // ------------------------------------------------------------ bảng ghi số đo
+  // Ô trống trong các bảng "Dự đoán / Đo được / Máy bạn" thành ô nhập được.
+  // Lưu ngay vào localStorage; nếu server chạy, lưu thêm vào <bài>/labs/my-notes.json.
+  // Khóa mỗi ô = mục chứa bảng + nhãn hàng + tên cột (không phụ thuộc thứ tự bảng).
+  async function initNotes(lecture, upPromise) {
+    const tables = [...document.querySelectorAll('table')].filter(
+      (t) => !t.closest('.lr') && [...t.querySelectorAll('tbody td')].some((td) => !td.textContent.trim())
+    );
+    if (!lecture || !tables.length) return;
+
+    const LS = `lr-notes:${lecture}`;
+    let notes = {};
+    try { notes = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { notes = {}; }
+    const headings = [...document.querySelectorAll('h2[id], h3[id], h4[id]')];
+    const sectionOf = (el) => {
+      let id = 'top';
+      for (const h of headings) if (h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) id = h.id;
+      return id;
+    };
+
+    const cells = [];
+    const hints = [];
+    for (const t of tables) {
+      const sec = sectionOf(t);
+      const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+      [...t.querySelectorAll('tbody tr')].forEach((tr, ri) => {
+        const tds = [...tr.children];
+        const row = (tds[0] && tds[0].textContent.trim()) || `hàng ${ri + 1}`;
+        tds.forEach((td, ci) => {
+          if (td.textContent.trim()) return;
+          const key = `${sec}|${row}|${heads[ci] || 'cột ' + (ci + 1)}`;
+          td.contentEditable = 'true';
+          td.spellcheck = false;
+          td.classList.add('lr-cell');
+          td.dataset.key = key;
+          td.setAttribute('role', 'textbox');
+          td.setAttribute('aria-label', `${row} — ${heads[ci] || ''}`);
+          if (notes[key]) td.textContent = notes[key].v;
+          cells.push(td);
+        });
+      });
+      const hint = $('div', { class: 'lr-cellhint' }, '✎ Bấm vào ô trống để ghi số · tự lưu');
+      (t.closest('.table-wrap') || t).after(hint);
+      hints.push(hint);
+    }
+
+    const setHint = (text) => hints.forEach((h) => { h.textContent = text; });
+    let up = false;
+    let timer = null;
+    const pushServer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        if (!up) return;
+        try {
+          await api('/api/notes', { method: 'PUT', body: JSON.stringify({ lecture, notes }) });
+          setHint(`✎ Bấm vào ô trống để ghi số · ✓ đã lưu ${new Date().toLocaleTimeString()} (trình duyệt + labs/my-notes.json)`);
+        } catch (e) {
+          setHint(`✎ Đã lưu trong trình duyệt · ⚠ chưa lưu được vào file: ${e.message}`);
+        }
+      }, 500);
+    };
+    const save = (td) => {
+      notes[td.dataset.key] = { v: td.textContent.trim().slice(0, 400), t: Date.now() };
+      try { localStorage.setItem(LS, JSON.stringify(notes)); } catch (e) { /* chế độ riêng tư: chỉ còn file */ }
+      if (up) pushServer();
+      else setHint(`✎ Bấm vào ô trống để ghi số · ✓ đã lưu trong trình duyệt ${new Date().toLocaleTimeString()}`);
+    };
+
+    for (const td of cells) {
+      td.addEventListener('input', () => save(td));
+      td.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {          // Enter: sang ô kế tiếp như bảng tính
+          e.preventDefault();
+          const next = cells[cells.indexOf(td) + (e.shiftKey ? -1 : 1)];
+          if (next) next.focus(); else td.blur();
+        }
+      });
+      td.addEventListener('paste', (e) => {   // chỉ dán chữ thuần
+        e.preventDefault();
+        document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' '));
+      });
+      td.addEventListener('blur', () => { if (!td.textContent.trim()) td.textContent = ''; });
+    }
+
+    // Gộp với bản trên server (lấy giá trị mới hơn theo từng ô)
+    up = await upPromise;
+    if (!up) return;
+    try {
+      const server = (await (await api(`/api/notes?lecture=${encodeURIComponent(lecture)}`)).json()).notes || {};
+      let changed = false;
+      for (const [k, v] of Object.entries(server)) {
+        if (!notes[k] || notes[k].t < v.t) { notes[k] = v; changed = true; }
+      }
+      const serverBehind = Object.entries(notes).some(([k, v]) => !server[k] || server[k].t < v.t);
+      if (changed) {
+        try { localStorage.setItem(LS, JSON.stringify(notes)); } catch (e) { /* bỏ qua */ }
+        for (const td of cells) if (document.activeElement !== td && notes[td.dataset.key]) td.textContent = notes[td.dataset.key].v;
+      }
+      if (serverBehind) pushServer();
+      setHint('✎ Bấm vào ô trống để ghi số · tự lưu (trình duyệt + labs/my-notes.json)');
+    } catch (e) { /* server cũ không có /api/notes: chỉ lưu trình duyệt */ }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const mount = document.querySelector('#lr-mount');
+    if (mount) { initStandalone(mount); return; }
+    const up = serverUp();
+    initLecturePage(up);
+    initNotes(currentLecture(), up);
+  });
+})();
+
+</script>
+</body>
+</html>

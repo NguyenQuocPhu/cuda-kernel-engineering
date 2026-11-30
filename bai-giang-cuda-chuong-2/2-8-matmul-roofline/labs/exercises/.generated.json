@@ -1,0 +1,7 @@
+{
+  "common.cuh": "35ac85cb741e8e4d97b67e64336191d6a28af253",
+  "cpu_common.h": "bfa11c6ddcbdef673d5368be39684ec3faa7cbee",
+  "lab1_roofline.cu": "f7963ea9157b8d7ec89476601d6a96623f523511",
+  "lab2_sgemm.cu": "4e1232abf781cd135cf1b63e7a77b90ced47dc60",
+  "lab3_gemv.cu": "5bdc96f6fa1945a587fd57a04910906f06b85c39"
+}

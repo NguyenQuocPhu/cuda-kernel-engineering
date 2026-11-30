@@ -1,0 +1,28 @@
+{
+  "section": "2.7",
+  "title": "NVCC và công cụ biên dịch",
+  "heroTitle": "NVCC &<br> <span class=\"accent\">công cụ</span>",
+  "heroSub": "Toolchain, workflow PTX → cubin → fatbin, separate compilation, LTO và các flag build quan trọng.",
+  "kicker": "NVIDIA CUDA PROGRAMMING GUIDE · §2.7",
+  "watermark": "2.7",
+  "brand": "Chương 2 · 2.7 NVCC",
+  "duration": "90",
+  "plateCode": "nvcc -arch=sm_90 app.cu -o app",
+  "plateLabel": "NVCC BUILD",
+  "index": 7,
+  "total": 8,
+  "courseHref": "../index.html",
+  "courseLabel": "Chương 2 · Lập trình GPU trong CUDA",
+  "prev": {
+    "title": "2.6 Bộ nhớ hợp nhất và hệ thống",
+    "href": "../2-6-memory/index.html"
+  },
+  "next": {
+    "title": "2.8 Nhân ma trận và Roofline",
+    "href": "../2-8-matmul-roofline/index.html"
+  },
+  "figureClasses": {
+    "nvcc-flow.png": "figure--compact",
+    "nvcc-flow-multi-archs.png": "figure--wide"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "source_url": "https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/understanding-memory.html",
+  "guide": "CUDA Programming Guide",
+  "version": "13.5",
+  "section": "2.6",
+  "title": "Unified and System Memory",
+  "fetched_at": "2026-11-22",
+  "files": {
+    "raw_html": "data/source.html",
+    "clean_text": "data/source.txt"
+  },
+  "images": [
+    {
+      "file": "images/unified-memory-explainer.png",
+      "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/_images/unified-memory-explainer.png",
+      "caption": "Determining the unified memory paradigm."
+    }
+  ]
+}
