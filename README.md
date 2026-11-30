@@ -6,13 +6,13 @@ Tài liệu tự học CUDA theo hướng "học xong dùng được": viết ke
 
 | Thư mục | Nội dung |
 |---|---|
-| [`bai-giang-cuda-platform/`](bai-giang-cuda-platform/) | Chương 1: nền tảng CUDA |
-| [`bai-giang-cuda-chuong-2/`](bai-giang-cuda-chuong-2/) | Chương 2–3: kernel SIMT, bộ nhớ, matmul/roofline, kernel CPU, quantization, lab runner và project mini-LLM |
+| [`01-cuda-platform/`](01-cuda-platform/) | Chương 1: nền tảng CUDA |
+| [`02-kernel-engineering/`](02-kernel-engineering/) | Chương 2–3: kernel SIMT, bộ nhớ, matmul/roofline, kernel CPU, quantization, lab runner và project mini-LLM |
 
-Bắt đầu: đọc [`bai-giang-cuda-chuong-2/README.md`](bai-giang-cuda-chuong-2/README.md). Muốn làm lab ngay trong trang bài giảng:
+Bắt đầu: đọc [`02-kernel-engineering/README.md`](02-kernel-engineering/README.md). Muốn làm lab ngay trong trang bài giảng:
 
 ```powershell
-cd bai-giang-cuda-chuong-2
+cd 02-kernel-engineering
 node tools/serve.js      # rồi mở http://127.0.0.1:4173/
 ```
 

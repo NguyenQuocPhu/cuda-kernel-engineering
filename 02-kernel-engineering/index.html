@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Bộ 7 bài giảng Chương 2 — Lập trình GPU trong CUDA: CUDA C++, CUDA Python, SIMT, Tile, async, bộ nhớ và NVCC.">
+<title>Chương 2 — Lập trình GPU trong CUDA | Bài giảng</title>
+<link rel="stylesheet" href="assets/fonts-hub.css">
+<link rel="stylesheet" href="assets/hub.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="mast-brand" href="index.html">
+      <span class="mast-mark">CUDA</span>
+      <span class="mast-sub">Programming Guide · Vol. 13.5</span>
+    </a>
+    <nav class="mast-nav" aria-label="Điều hướng">
+      <a href="../01-cuda-platform/index.html">← Bài 1.3</a>
+      <a href="studio/index.html">Studio →</a>
+    </nav>
+  </div>
+</header>
+
+<section class="cover">
+  <div class="cover-inner">
+    <div class="cover-grid">
+      <div class="cover-copy">
+        <div class="kicker"><span class="sq"></span>Chương 02 · Programming GPUs in CUDA</div>
+        <h1>Lập trình <em>GPU</em><br>trong CUDA</h1>
+        <p class="lede">Từ mô hình lập trình 1.2 và nền tảng CUDA 1.3, đi qua 7 bài Chương 2, rồi bước vào track thực chiến inference &amp; serving trên một GPU RTX.</p>
+
+        <div class="cover-meta">
+          <div class="cover-stat"><b>14</b><span>module</span></div>
+          <div class="cover-stat"><b>90</b><span>trạm học</span></div>
+          <div class="cover-stat"><b>25</b><span>hình minh hoạ</span></div>
+          <div class="cover-stat"><b>C++ / Py</b><span>hai ngôn ngữ</span></div>
+        </div>
+
+        <div class="cover-actions">
+          <a class="hub-btn primary" href="studio/index.html#1-2">Vào Studio · bắt đầu 1.2 <span aria-hidden="true">→</span></a>
+          <a class="hub-btn ghost" href="1-2-programming-model/index.html">Đọc bài 1.2</a>
+        </div>
+      </div>
+
+      <aside class="cover-plate" aria-label="Bản đồ bảy bài giảng">
+        <div class="plate-head">
+          <span>Syllabus map</span>
+          <span>Ch. 02</span>
+        </div>
+        <div class="plate-map">
+          <svg viewBox="0 0 320 220" role="img" aria-label="Bảy bài giảng xếp theo đường chéo">
+            <defs>
+              <pattern id="hubgrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M20 0H0V20" fill="none" stroke="rgba(255,255,255,0.13)" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="320" height="220" fill="url(#hubgrid)"/>
+            <g fill="#76b900">
+              <rect x="12" y="176" width="20" height="20"/>
+              <rect x="52" y="148" width="20" height="20"/>
+              <rect x="92" y="120" width="20" height="20"/>
+              <rect x="132" y="92" width="20" height="20"/>
+              <rect x="172" y="64" width="20" height="20"/>
+              <rect x="212" y="36" width="20" height="20"/>
+              <rect x="252" y="8" width="20" height="20"/>
+            </g>
+            <g fill="#14160f" font-family="'JetBrains Mono', monospace" font-size="7" font-weight="600">
+              <text x="15" y="189">01</text>
+              <text x="55" y="161">02</text>
+              <text x="95" y="133">03</text>
+              <text x="135" y="105">04</text>
+              <text x="175" y="77">05</text>
+              <text x="215" y="49">06</text>
+              <text x="255" y="21">07</text>
+            </g>
+          </svg>
+        </div>
+        <div class="plate-caption">
+          SIMT → TILE → ASYNC<br>
+          <strong>MEMORY · BUILD</strong>
+        </div>
+        <div class="plate-foot">
+          <span>07 ch.02 modules</span>
+          <span>~12 h</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="production-strip">
+  <div class="production-inner">
+    <div class="production-copy">
+      <div class="section-label">Lộ trình học-để-dùng · 30 lab chạy thật + 1 product</div>
+      <h2>Từ kernel đầu tiên tới một LLM engine tự viết</h2>
+      <p>Đường ngắn nhất: <b>1.2 → 2.1 → 2.3 → 2.8 → 3.1 → 3.2 → project mini-LLM</b>. Các bài 2.2, 2.5, 2.6, 2.7 học xen kẽ khi cần; 2.4 để sau. Mỗi bài có thư mục <code>labs/</code>: file <code>.cu</code>/<code>.cpp</code> có TODO, tự kiểm tra đúng/sai và tự đo tốc độ. Chạy <code>node tools/serve.js</code> rồi mở trang qua <code>http://127.0.0.1:4173/</code> để gõ code và bấm ▶ chạy ngay trong bài giảng.</p>
+    </div>
+    <div class="production-actions">
+      <a class="hub-btn primary" href="runner/index.html">Mở Lab runner →</a>
+      <a class="hub-btn ghost" href="project-minillm/README.md">Project mini-LLM</a>
+    </div>
+  </div>
+</section>
+
+<section class="production-strip">
+  <div class="production-inner">
+    <div class="production-copy">
+      <div class="section-label">Thực chiến · P1 → C1</div>
+      <h2>Inference &amp; Serving trên một GPU RTX</h2>
+      <p>Từ <code>model.generate()</code> xuống GPU: đo TTFT/TPOT, tối ưu VRAM/KV cache, serving streaming và capstone có script chạy thật.</p>
+    </div>
+    <div class="production-actions">
+      <a class="hub-btn primary" href="studio/index.html#p1">Vào P1 →</a>
+      <a class="hub-btn ghost" href="capstone/README.md">Brief capstone</a>
+    </div>
+  </div>
+</section>
+
+<main class="syllabus">
+  <div class="syllabus-inner">
+    <aside class="about">
+      <div class="section-label">01 / Định hướng</div>
+      <h2>Một chương, bảy lớp lang.</h2>
+      <p>Mỗi bài là một buổi học độc lập nhưng nối tiếp nhau: từ cách viết kernel, hiểu phần cứng, đến tổ chức bộ nhớ và build hệ thống.</p>
+      <p>Tất cả có bản HTML để đọc hoặc in, bản Markdown để chỉnh sửa, kèm quiz và bài tập.</p>
+      <div class="prereq">
+        <strong>Bắt đầu ở đây</strong>
+        <a href="1-2-programming-model/index.html">1.2 Mô hình lập trình</a> →
+        <a href="../01-cuda-platform/index.html">1.3 Nền tảng CUDA</a> →
+        Chương 2. Với bài 2.2, cần Python/NumPy cơ bản; với 2.3–2.7, nên đã biết C++.
+      </div>
+      <div class="prereq studio-note">
+        <strong>Học chủ động · 14 module · 90 trạm</strong>
+        9 nền tảng (gồm 1.2, 1.3) + 4 thực chiến + capstone. Đừng đọc trước: dự đoán, viết, phản biện rồi mới mở góc nhìn.
+        <a href="studio/index.html#1-2">Mở Studio từ 1.2 →</a>
+      </div>
+    </aside>
+
+    <div class="index">
+      <div class="index-head">
+        <span>02 / Nội dung</span>
+        <span>08 bài chương 2 · 02 bài chương 3 · 1 project</span>
+      </div>
+
+      <ol class="lesson-list">
+        <li>
+          <a href="2-1-intro-cuda-cpp/index.html">
+            <span class="lesson-num">01</span>
+            <div class="lesson-main">
+              <div class="lesson-kicker">§2.1 · C++ · 90 phút · 3 lab · học ngay</div>
+              <h3>CUDA C++ nhập môn</h3>
+              <p>Kernel đầu tiên, execution configuration, unified và explicit memory, đồng bộ CPU–GPU và xử lý lỗi. Lab: vecAdd đo từng chặng, grid 2D, săn bug với compute-sanitizer.</p>
+              <div class="lesson-tags"><span>C++</span><span>Memory</span><span>Errors</span></div>
+            </div>
+            <span class="lesson-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+
+        <li>
+          <a href="2-2-intro-cuda-python/index.html">
+            <span class="lesson-num">02</span>
+            <div class="lesson-main">
+              <div class="lesson-kicker">§2.2 · Python · 75 phút · 2 lab · tùy chọn</div>
+              <h3>CUDA Python nhập môn</h3>
+              <p>Numba CUDA và CuPy: viết kernel SIMT bằng Python. Lab: PyTorch trên GPU, và gọi kernel RMSNorm tự viết từ Python qua DLL + ctypes.</p>
+              <div class="lesson-tags"><span>Python</span><span>PyTorch</span><span>ctypes</span></div>
+            </div>
+            <span class="lesson-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+
+        <li>
+          <a href="2-3-simt-kernels/index.html">
+            <span class="lesson-num">03</span>
+            <div class="lesson-main">
+              <div class="lesson-kicker">§2.3 · C++ · 120 phút · 8 lab · học ngay</div>
+              <h3>Viết kernel SIMT</h3>
+              <p>Warp, thread hierarchy, shared memory, coalescing, bank conflict, atomic và occupancy. Lab: transpose, reduction, histogram, softmax.</p>
+              <div class="lesson-tags"><span>Performance</span><span>Shared mem</span><span>Atomics</span></div>
+            </div>
+            <span class="lesson-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+
+        <li>
+          <a href="2-4-tile-kernels/index.html">
+            <span class="lesson-num">04</span>
+            <div class="lesson-main">
+              <div class="lesson-kicker">§2.4 · C++/Py · 150 phút · để sau (cuTile cần GPU/toolkit mới)</div>
+              <h3>Viết kernel Tile</h3>
+              <p>CUDA Tile: tư duy theo block, tile-space, masked load, MMA, hint và TMA.</p>
+              <div class="lesson-tags"><span>CUDA 13</span><span>Tensor core</span><span>TMA</span></div>
+            </div>
+            <span class="lesson-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+
+        <li>
+          <a href="2-5-async-execution/index.html">
+            <span class="lesson-num">05</span>
+            <div class="lesson-main">
+              <div class="lesson-kicker">§2.5 · C++ · 110 phút · 3 lab · học khi cần</div>
+              <h3>Thực thi bất đồng bộ</h3>
+              <p>Streams, events, callback, default stream và CUDA Graphs. Lab: bấm giờ đúng, pipeline copy/compute, CUDA graph cho bước decode (nhanh hơn ~5×).</p>
+              <div class="lesson-tags"><span>Streams</span><span>Events</span><span>Graphs</span></div>
+            </div>
+            <span class="lesson-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+
+        <li>
+          <a href="2-6-memory/index.html">
+            <span class="lesson-num">06</span>
+            <div class="lesson-main">
+              <div class="lesson-kicker">§2.6 · C++ · 90 phút · 3 lab · học khi cần</div>
+              <h3>Bộ nhớ hợp nhất và hệ thống</h3>
+              <p>UVA, Unified Memory, ATS/HMM, page-locked và mapped memory. Lab: băng thông PCIe thật, cái giá của managed memory, zero-copy.</p>
+              <div class="lesson-tags"><span>Memory</span><span>ATS / HMM</span><span>Pinned</span></div>
+            </div>
+            <span class="lesson-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+
+        <li>
+          <a href="2-7-nvcc/index.html">
+            <span class="lesson-num">07</span>
+            <div class="lesson-main">
+              <div class="lesson-kicker">§2.7 · Build · 90 phút · 2 lab · đọc lướt</div>
+              <h3>NVCC và công cụ biên dịch</h3>
+              <p>Workflow PTX → cubin → fatbin, <code>-arch</code>/<code>-gencode</code>, separate compilation, LTO. Lab: <code>-use_fast_math</code>/<code>-G</code> đổi tốc độ và sai số, LTO giảm register 37 → 14.</p>
+              <div class="lesson-tags"><span>NVCC</span><span>LTO</span><span>Fatbin</span></div>
+            </div>
+            <span class="lesson-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+
+        <li>
+          <a href="2-8-matmul-roofline/index.html">
+            <span class="lesson-num">08</span>
+            <div class="lesson-main">
+              <div class="lesson-kicker">§2.8 · Bài mới · 120 phút · 3 lab · học ngay</div>
+              <h3>Nhân ma trận và Roofline</h3>
+              <p>Arithmetic intensity, roofline, SGEMM 5 bậc từ 24 GFLOP/s tới ngang cuBLAS, GEMV đạt 97% bandwidth — và vì sao decode LLM bị giới hạn bởi bộ nhớ.</p>
+              <div class="lesson-tags"><span>GEMM</span><span>Roofline</span><span>Decode</span></div>
+            </div>
+            <span class="lesson-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+      </ol>
+
+      <div class="index-head" style="margin-top:2.5rem">
+        <span>03 / Chương 3 · Từ GPU sang CPU và quantization</span>
+        <span>2 bài · 1 project</span>
+      </div>
+      <ol class="lesson-list">
+        <li>
+          <a href="3-1-cpu-kernels/index.html">
+            <span class="lesson-num">09</span>
+            <div class="lesson-main">
+              <div class="lesson-kicker">§3.1 · C++ AVX2/OpenMP · 120 phút · 3 lab · học ngay</div>
+              <h3>Kernel trên CPU</h3>
+              <p>Ánh xạ warp/shared memory sang SIMD/cache, đo L1–L3–RAM, matmul CPU 0.3 → 200 GFLOP/s, GEMV và token/s decode trên laptop.</p>
+              <div class="lesson-tags"><span>AVX2</span><span>Cache</span><span>OpenMP</span></div>
+            </div>
+            <span class="lesson-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+
+        <li>
+          <a href="3-2-quantization/index.html">
+            <span class="lesson-num">10</span>
+            <div class="lesson-main">
+              <div class="lesson-kicker">§3.2 · CPU + GPU · 90 phút · 3 lab · học ngay</div>
+              <h3>Quantization kernel</h3>
+              <p>Q8/Q4 theo khối, int8 dot bằng <code>maddubs</code> và <code>__dp4a</code>. Tái hiện "cái bẫy fallback" khiến model quantize chạy chậm hơn cả fp32 trên CPU — và cách nhanh hơn 6×.</p>
+              <div class="lesson-tags"><span>Q8 / Q4</span><span>dp4a</span><span>GGUF</span></div>
+            </div>
+            <span class="lesson-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+
+        <li>
+          <a href="project-minillm/README.md">
+            <span class="lesson-num">★</span>
+            <div class="lesson-main">
+              <div class="lesson-kicker">Project · C++/CUDA · 10–20 giờ · 10 mốc</div>
+              <h3>mini-LLM: inference engine tự viết</h3>
+              <p>Kiến trúc Llama với 5 backend (ref, CPU AVX2, CPU int8, GPU fp32, GPU int8 + CUDA graph), tự kiểm từng kernel, đo token/s, sinh văn bản với TinyStories.</p>
+              <div class="lesson-tags"><span>Product</span><span>LLM</span><span>CPU + GPU</span></div>
+            </div>
+            <span class="lesson-arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+      </ol>
+    </div>
+  </div>
+</main>
+
+<footer class="hub-foot">
+  <span><strong>CUDA Syllabus</strong> · Chương 2 · 2026</span>
+  <span>Biên soạn từ NVIDIA CUDA Programming Guide v13.5 · Dùng cho giảng dạy</span>
+</footer>
+</body>
+</html>

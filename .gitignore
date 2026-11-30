@@ -2,8 +2,8 @@
 /*
 !/.gitignore
 !/README.md
-!/bai-giang-cuda-chuong-2/
-!/bai-giang-cuda-platform/
+!/02-kernel-engineering/
+!/01-cuda-platform/
 
 # Sản phẩm build
 bin/
@@ -25,4 +25,4 @@ __pycache__/
 node_modules/
 
 # Model tải về bằng project-minillm/get_model.ps1 (58 MB)
-bai-giang-cuda-chuong-2/project-minillm/models/*.bin
+02-kernel-engineering/project-minillm/models/*.bin

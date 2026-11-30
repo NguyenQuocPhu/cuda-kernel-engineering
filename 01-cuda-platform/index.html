@@ -1,0 +1,2948 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Bài giảng 1.3 Nền tảng CUDA: Compute Capability, NVIDIA Driver, CUDA Toolkit, PTX, cubin/fatbin, tương thích nhị phân, JIT và Lazy Function Finalization.">
+<meta name="author" content="Biên soạn từ NVIDIA CUDA Programming Guide v13.5">
+<title>Bài giảng 1.3 — Nền tảng CUDA (The CUDA Platform)</title>
+<style>
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('assets/fonts/jetbrains-mono-normal-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('assets/fonts/jetbrains-mono-normal-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('assets/fonts/newsreader-italic-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('assets/fonts/newsreader-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('assets/fonts/newsreader-normal-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('assets/fonts/newsreader-normal-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('assets/fonts/be-vietnam-pro-400-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('assets/fonts/be-vietnam-pro-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('assets/fonts/be-vietnam-pro-500-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('assets/fonts/be-vietnam-pro-500-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('assets/fonts/be-vietnam-pro-600-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('assets/fonts/be-vietnam-pro-600-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('assets/fonts/be-vietnam-pro-700-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Be Vietnam Pro';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('assets/fonts/be-vietnam-pro-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+
+/* =========================================================================
+   CUDA Syllabus — Chương 2
+   Ấn phẩm kỹ thuật biên tập: giấy ấm, serif + mono, đường kẻ mảnh.
+   ========================================================================= */
+
+:root {
+  --paper: #f1ede1;
+  --paper-2: #fbf8ef;
+  --paper-3: #e9e3d4;
+  --ink: #171811;
+  --ink-2: #2d2f24;
+  --body: #34362b;
+  --muted: #6d6e5f;
+  --line: #d8d1bf;
+  --line-strong: #b3ab96;
+  --green: #76b900;
+  --green-ink: #415c0b;
+  --acid: #c4ea72;
+  --rust: #a34b2a;
+  --charcoal: #14160f;
+  --code-bg: #171a12;
+  --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Newsreader", "Times New Roman", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  --sidebar-w: 274px;
+  --topbar-h: 56px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  color: var(--body);
+  background-color: var(--paper);
+  background-image: linear-gradient(rgba(23, 24, 17, 0.022) 1px, transparent 1px);
+  background-size: 100% 30px;
+  font-family: var(--font-sans);
+  font-size: 16.5px;
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--acid);
+  color: var(--ink);
+}
+
+a {
+  color: var(--green-ink);
+  text-decoration-color: rgba(65, 92, 11, 0.4);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  color: var(--ink);
+  background: rgba(196, 234, 114, 0.35);
+  text-decoration-color: var(--ink);
+}
+
+img {
+  max-width: 100%;
+}
+
+.skip-link {
+  position: fixed;
+  left: 16px;
+  top: -80px;
+  z-index: 1000;
+  padding: 9px 14px;
+  background: var(--ink);
+  color: var(--paper-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.skip-link:focus {
+  top: 10px;
+}
+
+/* --------------------------------------------------------------- topbar */
+
+.progress-track {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 120;
+  pointer-events: none;
+}
+
+#progress {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--green);
+}
+
+.topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 110;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 26px;
+  color: var(--ink);
+  background: rgba(241, 237, 225, 0.94);
+  border-bottom: 1px solid var(--line-strong);
+  backdrop-filter: blur(8px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+.brand-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.brand-mark::before {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  background: var(--green);
+  content: "";
+}
+
+.brand-sep {
+  width: 1px;
+  height: 15px;
+  overflow: hidden;
+  color: transparent;
+  background: var(--line-strong);
+  font-size: 0;
+}
+
+.brand-text {
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-left: auto;
+}
+
+.read-time {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.btn-small {
+  appearance: none;
+  padding: 5px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.btn-small:hover {
+  color: var(--green-ink);
+  border-color: var(--green);
+  background: transparent;
+}
+
+.menu-btn {
+  display: none;
+  appearance: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------------ hero */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: calc(var(--topbar-h) + 46px) 24px 46px;
+  color: var(--ink);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.hero-watermark {
+  display: none;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(23, 24, 17, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(23, 24, 17, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(100deg, rgba(0, 0, 0, 0.45), transparent 72%);
+  -webkit-mask-image: linear-gradient(100deg, rgba(0, 0, 0, 0.45), transparent 72%);
+  pointer-events: none;
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 1220px;
+  margin: 0 auto;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(310px, 0.72fr);
+  align-items: end;
+  gap: clamp(36px, 6vw, 82px);
+}
+
+.hero-copy {
+  min-width: 0;
+}
+
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--green-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.hero-kicker .dot {
+  width: 7px;
+  height: 7px;
+  background: var(--green);
+}
+
+.hero h1 {
+  max-width: 900px;
+  margin: 20px 0 0;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(50px, 7.1vw, 88px);
+  font-weight: 400;
+  line-height: 0.96;
+  letter-spacing: -0.038em;
+}
+
+.hero h1 .accent {
+  color: var(--green-ink);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.hero-sub {
+  max-width: 610px;
+  margin: 22px 0 0;
+  color: var(--body);
+  font-size: 16.5px;
+  line-height: 1.68;
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-top: 30px;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
+}
+
+.hero-stat {
+  min-width: 92px;
+  padding: 11px 20px;
+  border-left: 1px solid var(--line);
+}
+
+.hero-stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.hero-stat b {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+.hero-stat span {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border: 1px solid var(--ink);
+  border-radius: 1px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.btn:hover {
+  background: var(--ink);
+  color: var(--paper-2);
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--paper-2);
+}
+
+.btn-primary:hover {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--ink);
+}
+
+.btn-ghost {
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+}
+
+.btn-ghost:hover {
+  border-color: var(--green);
+  background: transparent;
+  color: var(--green-ink);
+}
+
+.hero-source {
+  margin: 22px 0 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+}
+
+.hero-source a {
+  color: var(--green-ink);
+}
+
+/* ----------------------------------------------------------- hero plate */
+
+.hero-plate {
+  position: relative;
+  display: flex;
+  min-height: 350px;
+  flex-direction: column;
+  padding: 18px 18px 16px;
+  background: var(--charcoal);
+  border: 1px solid #000;
+  box-shadow: 12px 12px 0 var(--paper-3);
+  color: #dde4d2;
+}
+
+.plate-head,
+.plate-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #8f9c80;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.plate-head {
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.plate-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  margin: 18px 0 20px;
+}
+
+.plate-cell {
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+}
+
+.plate-cell.on {
+  border-color: var(--acid);
+  background: var(--green);
+  box-shadow: 0 0 0 1px var(--green);
+}
+
+.plate-code {
+  margin-top: auto;
+  padding-top: 13px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.plate-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #8f9c80;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: 0.12em;
+}
+
+.plate-code code {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--acid);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.plate-foot {
+  margin-top: 12px;
+}
+
+/* ----------------------------------------------------------------- shell */
+
+.shell {
+  display: flex;
+  align-items: flex-start;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.sidebar {
+  position: sticky;
+  top: var(--topbar-h);
+  flex: 0 0 var(--sidebar-w);
+  width: var(--sidebar-w);
+  height: calc(100vh - var(--topbar-h));
+  padding: 24px 18px 36px;
+  overflow-y: auto;
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.toc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 10px 12px;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.toc-head span {
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+}
+
+.toc-group {
+  margin-top: 16px;
+}
+
+.toc-group-label {
+  padding: 0 10px 6px;
+  color: var(--green-ink);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.toc a {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 10px 5px 12px;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  color: #55574a;
+  font-size: 12.2px;
+  line-height: 1.45;
+  text-decoration: none;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.toc a:hover {
+  background: var(--paper-3);
+  color: var(--ink);
+}
+
+.toc a .n {
+  flex: 0 0 18px;
+  color: #95927f;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.02em;
+}
+
+.toc a.active {
+  border-left-color: var(--green);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.toc a.active .n {
+  color: var(--green-ink);
+}
+
+.sidebar-foot {
+  margin-top: 26px;
+  padding: 14px 10px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+}
+
+.sidebar-foot strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.sidebar-foot a {
+  color: var(--green-ink);
+}
+
+.content {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 34px 44px 86px;
+}
+
+.article-card {
+  position: relative;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 48px 60px 58px;
+  background: var(--paper-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 1px;
+  box-shadow: 0 0 0 6px rgba(251, 248, 239, 0.45);
+}
+
+.article-card::before {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--green);
+  content: "";
+}
+
+/* ------------------------------------------------------------ typography */
+
+article > h2:first-of-type {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+h2 {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+  margin: 62px 0 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 3.1vw, 38px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  scroll-margin-top: calc(var(--topbar-h) + 16px);
+}
+
+h2 .sec-num {
+  display: block;
+  min-width: 0;
+  height: auto;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+h2 .sec-num::before {
+  display: block;
+  width: 18px;
+  height: 2px;
+  margin-bottom: 8px;
+  background: var(--green);
+  content: "";
+}
+
+h2 .sec-title {
+  min-width: 0;
+}
+
+h3 {
+  margin: 38px 0 10px;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 18.5px;
+  font-weight: 600;
+  line-height: 1.42;
+  letter-spacing: -0.01em;
+  scroll-margin-top: calc(var(--topbar-h) + 16px);
+}
+
+h3 .h3-num {
+  margin-right: 7px;
+  color: var(--green-ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+}
+
+h4 {
+  margin: 28px 0 8px;
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 600;
+  scroll-margin-top: calc(var(--topbar-h) + 16px);
+}
+
+.heading-anchor {
+  opacity: 0;
+  color: var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: 0.42em;
+  font-weight: 400;
+  text-decoration: none;
+  transition: opacity 0.12s, color 0.12s;
+}
+
+h2:hover .heading-anchor,
+h3:hover .heading-anchor,
+h4:hover .heading-anchor,
+.heading-anchor:focus {
+  opacity: 1;
+}
+
+.heading-anchor:hover {
+  background: transparent;
+  color: var(--green);
+}
+
+p {
+  margin: 0 0 16px;
+  color: var(--body);
+  font-size: 16px;
+  line-height: 1.82;
+}
+
+strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+em {
+  color: var(--ink-2);
+  font-family: var(--font-serif);
+  font-size: 1.06em;
+  font-style: italic;
+}
+
+ul,
+ol {
+  margin: 0 0 19px;
+  padding-left: 1.35em;
+}
+
+li {
+  margin: 6px 0;
+  padding-left: 2px;
+  color: var(--body);
+  font-size: 15.8px;
+  line-height: 1.75;
+}
+
+li::marker {
+  color: var(--green-ink);
+}
+
+ul li::marker {
+  font-size: 0.85em;
+}
+
+ol li::marker {
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+}
+
+li > ul,
+li > ol {
+  margin: 4px 0 6px;
+}
+
+li > ul li,
+li > ol li {
+  font-size: 15.2px;
+}
+
+hr {
+  display: none;
+}
+
+/* -------------------------------------------------------------- callouts */
+
+blockquote {
+  margin: 26px 0;
+  padding: 16px 20px;
+  border-left: 2px solid var(--green);
+  border-radius: 0;
+  background: var(--paper-3);
+  color: var(--ink-2);
+  font-size: 15.2px;
+  line-height: 1.72;
+}
+
+blockquote::before {
+  display: none;
+}
+
+blockquote p {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+blockquote p + p {
+  margin-top: 9px;
+}
+
+blockquote strong {
+  color: var(--ink);
+}
+
+blockquote.warn {
+  border-left-color: var(--rust);
+  background: #f2e5da;
+}
+
+blockquote.warn strong {
+  color: #71351e;
+}
+
+blockquote.rule {
+  border-left-color: var(--green);
+  background: var(--charcoal);
+  color: #d8e1cc;
+}
+
+blockquote.rule strong {
+  color: var(--acid);
+}
+
+blockquote.rule a {
+  color: var(--acid);
+}
+
+/* ------------------------------------------------------------------ code */
+
+code {
+  padding: 0.08em 0.32em;
+  border: 1px solid #d9d2c0;
+  border-radius: 2px;
+  background: #ede8da;
+  color: #3f4d18;
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  white-space: break-spaces;
+}
+
+.code-block {
+  margin: 24px 0;
+  overflow: hidden;
+  border: 1px solid #0b0d07;
+  border-radius: 2px;
+  background: var(--code-bg);
+  box-shadow: none;
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid #2b3022;
+  background: #1b1e15;
+}
+
+.code-dots {
+  display: none;
+}
+
+.code-lang {
+  color: #93a382;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.copy-btn {
+  margin-left: auto;
+  appearance: none;
+  padding: 3px 0 3px 12px;
+  border: 0;
+  border-left: 1px solid #323827;
+  border-radius: 0;
+  background: transparent;
+  color: #8e9c7f;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.copy-btn:hover {
+  color: var(--acid);
+  background: transparent;
+}
+
+.copy-btn.copied {
+  color: var(--green);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 17px 20px 19px;
+  overflow-x: auto;
+  background: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: #3a422c var(--code-bg);
+}
+
+.code-block pre code {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #dce5d2;
+  font-family: var(--font-mono);
+  font-size: 12.4px;
+  line-height: 1.8;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.code-block--text pre code {
+  color: #c5d1b7;
+}
+
+/* ---------------------------------------------------------------- tables */
+
+.table-wrap {
+  margin: 26px 0;
+  overflow-x: auto;
+  border: 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+}
+
+table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+  font-size: 13.6px;
+  line-height: 1.6;
+}
+
+thead th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ink);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--body);
+  vertical-align: top;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr:nth-child(even) {
+  background: rgba(233, 227, 212, 0.38);
+}
+
+tbody tr:hover {
+  background: rgba(233, 227, 212, 0.38);
+}
+
+tbody td:first-child {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+table code {
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------- figures */
+
+figure {
+  margin: 30px 0;
+}
+
+.figure {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.figure-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 1px;
+  background: #fff;
+}
+
+.figure-media a {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+}
+
+.figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 760px;
+  object-fit: contain;
+}
+
+.figure--portrait img {
+  width: auto;
+  max-width: min(100%, 570px);
+}
+
+.figure--dark .figure-media {
+  border-color: #0b0d07;
+  background: #050604;
+}
+
+.figure--wide img {
+  max-height: none;
+}
+
+.figure--compact img {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+figcaption {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-family: var(--font-serif);
+  font-size: 12.8px;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+figcaption strong {
+  color: var(--ink-2);
+}
+
+figcaption em {
+  font-style: italic;
+}
+
+/* --------------------------------------------------------------- answers */
+
+details.answers {
+  margin: 26px 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+}
+
+details.answers summary {
+  padding: 13px 0;
+  color: var(--green-ink);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  list-style: none;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+details.answers summary::-webkit-details-marker {
+  display: none;
+}
+
+details.answers summary::before {
+  display: inline-block;
+  width: 16px;
+  content: "+";
+  color: var(--green-ink);
+}
+
+details.answers[open] summary::before {
+  content: "\2212";
+}
+
+details.answers summary:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+details.answers .answers-body {
+  padding: 0 0 8px 16px;
+  border-top: 1px solid var(--line);
+}
+
+details.answers .answers-body ol {
+  margin-top: 12px;
+}
+
+/* --------------------------------------------------------------- footer */
+
+.doc-footer {
+  max-width: 920px;
+  margin: 30px auto 0;
+  padding: 18px 4px 0;
+  border-top: 1px solid var(--line-strong);
+}
+
+.footer-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.footer-mark {
+  display: grid;
+  flex: 0 0 42px;
+  place-items: center;
+  height: 42px;
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+
+.footer-card strong {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.footer-card p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.license {
+  margin: 14px 4px 0;
+  color: #8c897a;
+  font-family: var(--font-mono);
+  font-size: 7.8px;
+  letter-spacing: 0.01em;
+  line-height: 1.7;
+}
+
+.backtop {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-decoration: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  transition: opacity 0.18s, transform 0.18s, visibility 0.18s;
+}
+
+.backtop.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.backtop:hover {
+  background: var(--green);
+  color: var(--ink);
+  border-color: var(--green);
+}
+
+.overlay {
+  display: none;
+}
+
+/* ------------------------------------------------------------- responsive */
+
+@media (max-width: 1240px) {
+  .content {
+    padding: 28px 28px 68px;
+  }
+
+  .article-card {
+    padding: 42px 44px 48px;
+  }
+
+  .hero-grid {
+    gap: 40px;
+  }
+}
+
+@media (max-width: 1020px) {
+  :root {
+    --sidebar-w: 260px;
+  }
+
+  .brand-text,
+  .brand-sep {
+    display: none;
+  }
+
+  .read-time {
+    display: none;
+  }
+
+  .article-card {
+    padding: 38px 32px 44px;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .hero-plate {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .menu-btn {
+    display: block;
+  }
+
+  .topbar {
+    gap: 12px;
+    padding: 0 14px;
+  }
+
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: var(--topbar-h);
+    z-index: 100;
+    width: min(84vw, 320px);
+    transform: translateX(-102%);
+    transition: transform 0.22s ease;
+    background: var(--paper);
+    box-shadow: 18px 0 40px rgba(23, 24, 17, 0.12);
+  }
+
+  body.nav-open .sidebar {
+    transform: translateX(0);
+  }
+
+  .overlay {
+    position: fixed;
+    inset: var(--topbar-h) 0 0 0;
+    z-index: 95;
+    display: block;
+    background: rgba(23, 24, 17, 0.35);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s, visibility 0.2s;
+  }
+
+  body.nav-open .overlay {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .content {
+    padding: 18px 12px 54px;
+  }
+
+  .article-card {
+    padding: 30px 22px 34px;
+  }
+
+  .hero {
+    padding: calc(var(--topbar-h) + 34px) 20px 38px;
+  }
+
+  h2 {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  h2 .sec-title {
+    font-size: 28px;
+  }
+
+  .hero h1 {
+    font-size: clamp(44px, 11vw, 64px);
+  }
+
+  .hero-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hero-stat {
+    min-width: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .hero-stat:nth-child(odd) {
+    padding-left: 0;
+  }
+
+  .hero-stat:nth-child(even) {
+    padding-left: 14px;
+    border-left: 1px solid var(--line);
+  }
+
+  table {
+    min-width: 480px;
+  }
+}
+
+@media (max-width: 560px) {
+  body {
+    font-size: 15.8px;
+  }
+
+  .hero h1 {
+    font-size: 44px;
+  }
+
+  .hero-sub {
+    font-size: 15.2px;
+  }
+
+  .hero-plate {
+    box-shadow: 7px 7px 0 var(--paper-3);
+  }
+
+  .article-card {
+    padding: 26px 17px 30px;
+  }
+
+  h2 {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    margin-top: 50px;
+  }
+
+  h2 .sec-title {
+    font-size: 26px;
+  }
+
+  h3 {
+    font-size: 17.5px;
+  }
+
+  p,
+  li {
+    font-size: 15.4px;
+  }
+
+  blockquote {
+    padding: 14px 16px;
+  }
+
+  .code-block pre {
+    padding: 15px;
+  }
+
+  .code-block pre code {
+    font-size: 11.6px;
+  }
+
+  .footer-card {
+    align-items: flex-start;
+  }
+
+  .footer-mark {
+    flex-basis: 38px;
+    height: 38px;
+  }
+}
+
+/* ------------------------------------------------------------------ print */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm 14mm 16mm;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  body {
+    background: #fff;
+    color: #1b1d16;
+    font-size: 10.5pt;
+  }
+
+  .topbar,
+  .sidebar,
+  .overlay,
+  .hero-actions,
+  .hero-source,
+  .hero-plate,
+  .copy-btn,
+  .backtop,
+  .progress-track,
+  .menu-btn,
+  .doc-footer .footer-card {
+    display: none !important;
+  }
+
+  .hero {
+    padding: 0 0 8mm;
+    background: #fff !important;
+    border-bottom: 1px solid #000;
+  }
+
+  .hero::before {
+    display: none;
+  }
+
+  .hero-grid {
+    display: block;
+  }
+
+  .hero h1 {
+    font-family: var(--font-serif);
+    font-size: 38pt;
+    color: #111;
+  }
+
+  .hero-sub {
+    max-width: none;
+    color: #333;
+    font-size: 11pt;
+  }
+
+  .hero-meta {
+    margin-top: 6mm;
+    border-color: #999;
+  }
+
+  .hero-stat b {
+    color: #111;
+  }
+
+  .shell {
+    display: block;
+  }
+
+  .content {
+    padding: 0;
+  }
+
+  .article-card {
+    max-width: none;
+    margin: 0;
+    padding: 6mm 0 0;
+    border: 0;
+    background: #fff;
+    box-shadow: none;
+  }
+
+  .article-card::before {
+    display: none;
+  }
+
+  article > h2:first-of-type {
+    margin-top: 6mm;
+  }
+
+  h2 {
+    margin-top: 9mm;
+    padding-top: 4mm;
+    font-size: 19pt;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  h2 .sec-num {
+    font-size: 8pt;
+  }
+
+  h2 .sec-title {
+    font-size: 19pt;
+  }
+
+  h3 {
+    font-size: 12.5pt;
+    break-after: avoid;
+  }
+
+  p,
+  li {
+    font-size: 10.2pt;
+    orphans: 3;
+    widows: 3;
+  }
+
+  figure,
+  table,
+  blockquote,
+  .code-block,
+  details {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .figure-media {
+    border-color: #bbb;
+  }
+
+  .figure img {
+    max-height: 205mm;
+  }
+
+  .figure--portrait img {
+    max-width: 100mm;
+  }
+
+  .code-block {
+    background: var(--code-bg) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  a {
+    color: #2f4a00;
+    text-decoration: none;
+  }
+
+  details.answers summary {
+    background: transparent;
+  }
+
+  details.answers .answers-body {
+    display: block !important;
+  }
+
+  .doc-footer {
+    margin-top: 8mm;
+  }
+
+  .license {
+    font-size: 7.5pt;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Bổ sung cho bộ bài giảng Chương 2 — phong cách biên tập. */
+
+.lesson-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 0 34px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lesson-banner a {
+  color: var(--green-ink);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.lesson-banner a:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+.lesson-banner .lesson-count {
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+}
+
+.lesson-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 54px;
+  padding-top: 0;
+  border-top: 1px solid var(--ink);
+}
+
+.lesson-nav-card {
+  display: block;
+  padding: 16px 24px 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-decoration: none;
+  transition: none;
+}
+
+.lesson-nav-card:hover {
+  border: 0;
+  background: transparent;
+  transform: none;
+}
+
+.lesson-nav-card small {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 400;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.lesson-nav-card strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.lesson-nav-card:hover strong {
+  color: var(--green-ink);
+}
+
+.lesson-nav-card .arrow {
+  display: inline-block;
+  margin-right: 5px;
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+}
+
+.lesson-nav-card.next {
+  padding-right: 0;
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+  text-align: right;
+}
+
+.lesson-nav-card.next .arrow {
+  margin-right: 0;
+  margin-left: 5px;
+}
+
+.lesson-nav-card.empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 560px) {
+  .lesson-banner {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .lesson-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .lesson-nav-card.next {
+    margin-top: 14px;
+    padding-top: 18px;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    text-align: left;
+  }
+}
+
+/* Sơ đồ pipeline cho bài 1.3 (mermaid thay thế). */
+
+.pipeline {
+  margin: 30px 0;
+  padding: 20px;
+  overflow: hidden;
+  border: 1px solid #000;
+  border-radius: 1px;
+  background: var(--charcoal);
+  box-shadow: 10px 10px 0 var(--paper-3);
+  color: #d8e1cc;
+}
+
+.pipe-title {
+  margin: 0 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  color: #8f9c80;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pipe-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+
+.pipe-node {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  padding: 11px 13px;
+  border: 1px solid #2c3024;
+  border-radius: 0;
+  background: #1b1e15;
+}
+
+.pipe-node strong {
+  color: #edf4e4;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pipe-node code {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--acid);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+}
+
+.pipe-node .pipe-step {
+  margin-bottom: 5px;
+  color: #7c8b6d;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+
+.pipe-node--accent {
+  border-color: rgba(118, 185, 0, 0.65);
+  background: #1d2414;
+}
+
+.pipe-node--accent strong {
+  color: var(--acid);
+}
+
+.pipe-link {
+  position: relative;
+  display: flex;
+  flex: 0 0 56px;
+  align-items: center;
+  justify-content: center;
+}
+
+.pipe-link::before {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: 1px;
+  background: #3d4a2c;
+  content: "";
+}
+
+.pipe-link::after {
+  position: absolute;
+  right: 5px;
+  top: calc(50% - 3px);
+  border-top: 3px solid transparent;
+  border-bottom: 3px solid transparent;
+  border-left: 5px solid #6b8450;
+  content: "";
+}
+
+.pipe-link span {
+  position: relative;
+  z-index: 1;
+  padding: 1px 4px;
+  background: var(--charcoal);
+  color: #8f9c80;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  white-space: nowrap;
+}
+
+.pipe-down {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0;
+  padding: 8px 12px;
+  border: 1px solid #2c3024;
+  background: #1b1e15;
+  color: #c4d3b4;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-align: center;
+}
+
+.pipe-row--choices {
+  gap: 8px;
+}
+
+.pipe-choice {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  padding: 11px 12px;
+  border: 1px solid #2c3024;
+  background: #1b1e15;
+}
+
+.pipe-choice strong {
+  margin-top: 6px;
+  color: #e7f1dc;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pipe-choice small {
+  margin-top: 3px;
+  color: #8f9c80;
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.tag {
+  align-self: flex-start;
+  padding: 2px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: var(--font-mono);
+  font-size: 7px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.tag-green {
+  color: var(--acid);
+  border-color: rgba(118, 185, 0, 0.5);
+}
+
+.tag-blue {
+  color: #a9cee8;
+}
+
+.tag-amber {
+  color: #e3c178;
+}
+
+.pipe-cache {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed #3a432d;
+  color: #8f9c80;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.pipe-cache strong {
+  color: var(--acid);
+  font-weight: 500;
+}
+
+@media print {
+  .pipeline {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+@media (max-width: 860px) {
+  .pipe-row {
+    flex-direction: column;
+  }
+
+  .pipe-link {
+    flex: 0 0 28px;
+  }
+
+  .pipe-link::before {
+    left: 50%;
+    right: auto;
+    top: 2px;
+    bottom: 2px;
+    width: 1px;
+    height: auto;
+  }
+
+  .pipe-link::after {
+    top: auto;
+    right: auto;
+    bottom: 1px;
+    left: calc(50% - 3px);
+    border-top: 5px solid #6b8450;
+    border-right: 3px solid transparent;
+    border-bottom: 0;
+    border-left: 3px solid transparent;
+  }
+
+  .pipe-row--choices {
+    flex-direction: column;
+  }
+
+  .pipe-choice {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+
+  .pipe-choice strong {
+    margin-top: 0;
+  }
+}
+
+
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#noi-dung">Bỏ qua điều hướng</a>
+
+<div class="progress-track" aria-hidden="true"><span id="progress"></span></div>
+
+<header class="topbar">
+  <button class="menu-btn" type="button" aria-label="Mở mục lục" aria-expanded="false" aria-controls="toc">☰</button>
+  <a class="brand" href="#top">
+    <span class="brand-mark">CUDA</span>
+    <span class="brand-sep">/</span>
+    <span class="brand-text">Bài giảng 1.3 · Nền tảng CUDA</span>
+  </a>
+  <div class="topbar-actions">
+    <span class="read-time">~20 phút đọc</span>
+    <button class="btn-small" type="button" onclick="window.print()">In / PDF</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <div class="hero-kicker"><span class="dot"></span>NVIDIA CUDA Programming Guide · §1.3</div>
+        <h1>Nền tảng <span class="accent">CUDA</span></h1>
+        <p class="hero-sub">The CUDA Platform — Compute Capability, driver, toolkit, PTX, cubin/fatbin và toàn bộ cơ chế tương thích phía sau một kernel.</p>
+
+        <div class="hero-meta">
+          <div class="hero-stat"><b>90 phút</b><span>giảng dạy</span></div>
+          <div class="hero-stat"><b>19</b><span>phần nội dung</span></div>
+          <div class="hero-stat"><b>3</b><span>hình minh hoạ</span></div>
+          <div class="hero-stat"><b>~20</b><span>phút đọc</span></div>
+        </div>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="../02-kernel-engineering/studio/index.html#1-3">Học chủ động <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="#sec-1">Đọc từ đầu</a>
+          <button class="btn btn-ghost" type="button" onclick="window.print()">In / Lưu PDF</button>
+        </div>
+
+        <p class="hero-source">Nguồn: <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/cuda-platform.html" target="_blank" rel="noopener noreferrer">NVIDIA CUDA Programming Guide v13.5, §1.3</a> · Cập nhật 22/11/2026</p>
+      </div>
+
+      <aside class="hero-plate" aria-label="Bảng thông số bài giảng">
+        <div class="plate-head">
+          <span>PLATFORM PLATE</span>
+          <span>§1.3</span>
+        </div>
+        <div class="plate-grid" aria-hidden="true"><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell on"></span><span class="plate-cell on"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell on"></span><span class="plate-cell on"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span><span class="plate-cell"></span></div>
+        <div class="plate-code">
+          <span class="plate-label">BINARY TARGET</span>
+          <code>compute_90 → sm_120</code>
+        </div>
+        <div class="plate-foot">
+          <span>SECTION 1.3 / 01</span>
+          <span>90 MIN</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<div class="shell">
+  <aside class="sidebar toc" id="toc" aria-label="Mục lục bài giảng">
+    <div class="toc-head">Mục lục <span>19 phần</span></div>
+    <div class="toc-group">
+  <div class="toc-group-label">01 · Nhập môn</div>
+  <a href="#sec-1"><span class="n">01</span><span>Mục tiêu học tập</span></a>
+  <a href="#sec-2"><span class="n">02</span><span>Bối cảnh: tính toán trên hệ không đồng nhất</span></a>
+  <a href="#sec-3"><span class="n">03</span><span>Bức tranh tổng thể nền tảng CUDA</span></a>
+</div><div class="toc-group">
+  <div class="toc-group-label">02 · Phần cứng & phần mềm</div>
+  <a href="#sec-4"><span class="n">04</span><span>Compute Capability và phiên bản Streaming Multiprocessor</span></a>
+  <a href="#sec-5"><span class="n">05</span><span>NVIDIA Driver — &quot;hệ điều hành&quot; của GPU</span></a>
+  <a href="#sec-6"><span class="n">06</span><span>CUDA Toolkit và CUDA Runtime</span></a>
+</div><div class="toc-group">
+  <div class="toc-group-label">03 · Mã máy & tương thích</div>
+  <a href="#sec-7"><span class="n">07</span><span>PTX — kiến trúc tập lệnh ảo</span></a>
+  <a href="#sec-8"><span class="n">08</span><span>Cubin và Fatbin</span></a>
+  <a href="#sec-9"><span class="n">09</span><span>Tương thích nhị phân (Binary Compatibility)</span></a>
+  <a href="#sec-10"><span class="n">10</span><span>Tương thích PTX và biên dịch Just-in-Time</span></a>
+  <a href="#sec-11"><span class="n">11</span><span>Binary Finalization (từ Compute Capability 10.0)</span></a>
+</div><div class="toc-group">
+  <div class="toc-group-label">04 · Vận hành & thực hành</div>
+  <a href="#sec-12"><span class="n">12</span><span>Lazy Function Finalization (LFF)</span></a>
+  <a href="#sec-13"><span class="n">13</span><span>Tổng hợp: đường đi của một kernel</span></a>
+  <a href="#sec-14"><span class="n">14</span><span>Thực hành</span></a>
+  <a href="#sec-15"><span class="n">15</span><span>Những bẫy thường gặp</span></a>
+</div><div class="toc-group">
+  <div class="toc-group-label">05 · Ôn tập & tra cứu</div>
+  <a href="#sec-16"><span class="n">16</span><span>Tóm tắt bài giảng</span></a>
+  <a href="#sec-17"><span class="n">17</span><span>Câu hỏi ôn tập</span></a>
+  <a href="#sec-18"><span class="n">18</span><span>Thuật ngữ</span></a>
+  <a href="#sec-19"><span class="n">19</span><span>Tài liệu tham khảo</span></a>
+</div>
+    <div class="sidebar-foot">
+      <strong>Bài giảng 1.3</strong><br>
+      Nền tảng CUDA · v13.5<br>
+      <a href="../02-kernel-engineering/1-2-programming-model/index.html">← 1.2 Mô hình lập trình</a><br>
+      <a href="../02-kernel-engineering/studio/index.html#1-3">Học chủ động →</a><br>
+      <a href="../02-kernel-engineering/index.html">Chương 2 →</a><br>
+      <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/cuda-platform.html" target="_blank" rel="noopener noreferrer">Xem tài liệu gốc ↗</a>
+    </div>
+  </aside>
+
+  <div class="overlay" aria-hidden="true"></div>
+
+  <main class="content">
+    <article class="article-card" id="noi-dung">
+<h2 id="sec-1"><span class="sec-num">01</span><span class="sec-title">Mục tiêu học tập</span><a class="heading-anchor" href="#sec-1" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-1-1"><span class="h3-num">1.1</span>Mục tiêu<a class="heading-anchor" href="#sec-1-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Sau bài giảng này, người học có thể:</p>
+<ol><li>Giải thích <strong>nền tảng CUDA gồm những thành phần nào</strong> (phần cứng, driver, toolkit, runtime, PTX, cubin/fatbin).</li><li>Đọc và hiểu <strong>Compute Capability (CC)</strong> dạng <code>X.Y</code>, ánh xạ sang <strong>SM version</strong> (<code>sm_XY</code>) và biết cách truy vấn CC của GPU.</li><li>Phân biệt rõ <strong>NVIDIA Driver</strong>, <strong>CUDA Toolkit</strong>, <strong>CUDA Runtime</strong>, <strong>Runtime API</strong> và <strong>Driver API</strong>.</li><li>Mô tả <strong>quy trình biên dịch</strong> CUDA C++ → PTX → cubin/fatbin và cách GPU chọn mã để chạy.</li><li>Phân tích <strong>hai loại tương thích</strong>: tương thích nhị phân (cubin) và tương thích PTX (JIT), cùng hệ quả thực tế khi phát hành phần mềm.</li><li>Hiểu <strong>Binary Finalization</strong>, <strong>off-target execution</strong> và <strong>Lazy Function Finalization</strong> trên kiến trúc mới (CC 10.0+).</li><li>Chọn đúng <strong>cờ biên dịch <code>nvcc</code></strong> cho mục tiêu triển khai (chạy trên một GPU, nhiều GPU, hay GPU tương lai).</li></ol>
+<h3 id="sec-1-2"><span class="h3-num">1.2</span>Kế hoạch giảng dạy gợi ý (90 phút)<a class="heading-anchor" href="#sec-1-2" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Thời gian</th><th>Nội dung</th><th>Hình thức</th></tr></thead>
+<tbody>
+<tr><td>0–10'</td><td>Khởi động: CPU vs GPU, hệ không đồng nhất</td><td>Thuyết giảng, đặt vấn đề</td></tr>
+<tr><td>10–25'</td><td>Compute Capability và SM version</td><td>Giảng + demo <code>nvidia-smi</code></td></tr>
+<tr><td>25–40'</td><td>Driver, Toolkit, Runtime API vs Driver API</td><td>Giảng + sơ đồ ngăn xếp</td></tr>
+<tr><td>40–55'</td><td>PTX, cubin, fatbin và quy trình biên dịch</td><td>Giảng + hình fatbin</td></tr>
+<tr><td>55–70'</td><td>Tương thích nhị phân và PTX JIT</td><td>Bài tập tình huống</td></tr>
+<tr><td>70–80'</td><td>Binary finalization và LFF</td><td>Thảo luận nhóm</td></tr>
+<tr><td>80–90'</td><td>Tổng kết, quiz, giao bài tập</td><td>Hỏi đáp</td></tr>
+</tbody>
+</table></div>
+<blockquote class="callout tip"><p><strong>Mẹo tổ chức:</strong> với lớp 45–60 phút, gộp mục 4–6 thành một phần &quot;phần cứng và phần mềm nền tảng&quot;, dành 15 phút cuối cho bài tập chọn cờ <code>nvcc</code>.</p></blockquote>
+<h2 id="sec-2"><span class="sec-num">02</span><span class="sec-title">Bối cảnh: tính toán trên hệ không đồng nhất</span><a class="heading-anchor" href="#sec-2" aria-label="Liên kết tới mục này">#</a></h2>
+<p>CUDA là nền tảng tính toán song song cho <strong>hệ không đồng nhất (heterogeneous system)</strong>: CPU và GPU là hai bộ xử lý riêng biệt, có bộ nhớ riêng, được kết nối qua PCIe/NVLink và <strong>hợp tác</strong> để giải quyết bài toán.</p>
+<ul><li><strong>CPU (host)</strong>: điều khiển luồng chương trình, xử lý logic phức tạp, tuần tự.</li><li><strong>GPU (device)</strong>: hàng nghìn lõi đơn giản, xử lý song song dữ liệu lớn (SIMT).</li></ul>
+<figure class="figure figure--dark">
+  <div class="figure-media">
+    <a href="images/web/gpu-cpu-system-diagram.png" target="_blank" rel="noopener noreferrer">
+      <img src="images/web/gpu-cpu-system-diagram.png" alt="Sơ đồ hệ thống CPU–GPU" loading="lazy" decoding="async">
+    </a>
+  </div>
+  
+</figure>
+<p><em>Hình: CPU (System DRAM, L3) và GPU (GPU DRAM, L2, các SM với register file và unified data cache) là hai bộ xử lý riêng, kết nối qua PCIe/NVLink. (Nguồn: CUDA Programming Guide, mục 1.2)</em></p>
+<p>Điểm mấu chốt: <strong>lập trình CUDA không chỉ là viết kernel</strong>, mà còn là hiểu toàn bộ &quot;ngăn xếp&quot; phần mềm/phần cứng bên dưới để chương trình biên dịch đúng, nạp đúng và chạy đúng trên GPU mục tiêu. Đó chính là nội dung mục 1.3.</p>
+<h2 id="sec-3"><span class="sec-num">03</span><span class="sec-title">Bức tranh tổng thể nền tảng CUDA</span><a class="heading-anchor" href="#sec-3" aria-label="Liên kết tới mục này">#</a></h2>
+<p>Nền tảng CUDA gồm nhiều mảnh ghép phần mềm và phần cứng. Có thể hình dung theo ngăn xếp sau (từ trên xuống):</p>
+<div class="code-block code-block--text">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Sơ đồ</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-text">┌──────────────────────────────────────────────────────────────┐
+│  Ứng dụng: CUDA C++, CUDA Python, DSL, thư viện bên thứ ba   │
+├──────────────────────────────────────────────────────────────┤
+│  CUDA Toolkit                                                │
+│   ├─ CUDA Runtime (API + language extensions)                │
+│   ├─ Thư viện: cuBLAS, cuFFT, cuDNN, Thrust, CUB, ...        │
+│   └─ Công cụ: nvcc, NVRTC, Nsight, cuobjdump, ...            │
+├──────────────────────────────────────────────────────────────┤
+│  CUDA Driver API  (thư viện libcuda, do driver cung cấp)      │
+├──────────────────────────────────────────────────────────────┤
+│  NVIDIA Driver  (ví dụ r580) — &quot;hệ điều hành&quot; của GPU        │
+├──────────────────────────────────────────────────────────────┤
+│  Phần cứng GPU: các SM thế hệ sm_XX                          │
+└──────────────────────────────────────────────────────────────┘</code></pre>
+</div>
+<p>Mỗi tầng có vai trò riêng; nhầm lẫn giữa các tầng là nguồn gốc của rất nhiều lỗi cấu hình thực tế (ví dụ: cài Toolkit mới nhưng driver quá cũ).</p>
+<h3 id="sec-3-1"><span class="h3-num">3.1</span>Nhắc lại nhanh: mã GPU được tổ chức thế nào?<a class="heading-anchor" href="#sec-3-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Mã GPU chạy theo mô hình <strong>SIMT</strong>: một kernel được launch với một <strong>lưới các thread block</strong>; mỗi block gồm nhiều thread. Các block được phân phối cho các SM để thực thi song song.</p>
+<figure class="figure figure--dark">
+  <div class="figure-media">
+    <a href="images/web/grid-of-thread-blocks.png" target="_blank" rel="noopener noreferrer">
+      <img src="images/web/grid-of-thread-blocks.png" alt="Lưới thread block" loading="lazy" decoding="async">
+    </a>
+  </div>
+  
+</figure>
+<p><em>Hình: Grid gồm nhiều thread block; mỗi block được gán vào một SM, và một SM có thể chứa nhiều block cùng lúc. (Nguồn: CUDA Programming Guide, mục 1.2)</em></p>
+<p>Chi tiết mô hình lập trình nằm ở mục 1.2; ở bài này ta chỉ cần nhớ: <strong>kernel → grid → block → thread</strong>, còn <strong>SM version</strong> (mục 4) quyết định binary nào chạy được trên phần cứng nào.</p>
+<h2 id="sec-4"><span class="sec-num">04</span><span class="sec-title">Compute Capability và phiên bản Streaming Multiprocessor</span><a class="heading-anchor" href="#sec-4" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-4-1"><span class="h3-num">4.1</span>Định nghĩa<a class="heading-anchor" href="#sec-4-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Mỗi GPU NVIDIA có một số <strong>Compute Capability (CC)</strong>, cho biết:</p>
+<ul><li><strong>Tính năng</strong> mà GPU hỗ trợ (ví dụ: kiểu dữ liệu, tính năng đồng bộ, tensor core, ...).</li><li>Một số <strong>tham số phần cứng</strong> của GPU (số thanh ghi, bộ nhớ chia sẻ, ...).</li></ul>
+<p>CC được ghi dạng <strong><code>X.Y</code></strong>:</p>
+<ul><li><code>X</code> = major version</li><li><code>Y</code> = minor version</li></ul>
+<p>Ví dụ: <strong>CC 12.0</strong> có major = 12, minor = 0.</p>
+<h3 id="sec-4-2"><span class="h3-num">4.2</span>Ánh xạ sang SM version<a class="heading-anchor" href="#sec-4-2" aria-label="Liên kết tới mục này">#</a></h3>
+<p>CC <strong>tương ứng trực tiếp</strong> với phiên bản SM (Streaming Multiprocessor) trong GPU:</p>
+<blockquote class="callout"><p>GPU có CC 12.0 chứa các SM phiên bản <strong><code>sm_120</code></strong>.</p></blockquote>
+<p>Chính phiên bản này được dùng để <strong>dán nhãn binary</strong> (cubin) sau khi biên dịch. Khi lập trình viên nói &quot;build cho <code>sm_86</code>&quot;, nghĩa là &quot;build cho GPU Compute Capability 8.6&quot;.</p>
+<h3 id="sec-4-3"><span class="h3-num">4.3</span>Bảng tham khảo nhanh<a class="heading-anchor" href="#sec-4-3" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Compute Capability</th><th>SM version</th><th>Ví dụ GPU (tham khảo)</th></tr></thead>
+<tbody>
+<tr><td>8.0</td><td><code>sm_80</code></td><td>NVIDIA A100</td></tr>
+<tr><td>8.6</td><td><code>sm_86</code></td><td>RTX 30 series, A10</td></tr>
+<tr><td>8.9</td><td><code>sm_89</code></td><td>RTX 40 series, L4, L40S</td></tr>
+<tr><td>9.0</td><td><code>sm_90</code></td><td>H100, H200</td></tr>
+<tr><td>10.0</td><td><code>sm_100</code></td><td>B200 (Blackwell data center)</td></tr>
+<tr><td>12.0</td><td><code>sm_120</code></td><td>RTX 50 series (Blackwell)</td></tr>
+</tbody>
+</table></div>
+<blockquote class="callout"><p><strong>Lưu ý:</strong> bảng GPU chỉ mang tính tham khảo. Danh sách đầy đủ luôn được NVIDIA cập nhật tại trang <em>CUDA GPU Compute Capability</em>.</p></blockquote>
+<h3 id="sec-4-4"><span class="h3-num">4.4</span>Truy vấn Compute Capability<a class="heading-anchor" href="#sec-4-4" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Có nhiều cách:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Bash</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-bash"># Cách nhanh nhất với driver mới
+nvidia-smi --query-gpu=name,compute_cap --format=csv</code></pre>
+</div>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C++</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-cpp">// C++ với CUDA Runtime API
+#include &lt;cuda_runtime.h&gt;
+#include &lt;cstdio&gt;
+
+int main() {
+    cudaDeviceProp prop{};
+    cudaGetDeviceProperties(&amp;prop, 0);
+    std::printf(&quot;GPU       : %s\n&quot;, prop.name);
+    std::printf(&quot;CC        : %d.%d\n&quot;, prop.major, prop.minor);
+    std::printf(&quot;SM count  : %d\n&quot;, prop.multiProcessorCount);
+    return 0;
+}</code></pre>
+</div>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Bash</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-bash">nvcc query_cc.cu -o query_cc &amp;&amp; ./query_cc</code></pre>
+</div>
+<p>Ngoài ra có thể dùng <strong>deviceQuery</strong> trong CUDA Samples, hoặc API tương ứng của ngôn ngữ (ví dụ <code>torch.cuda.get_device_capability()</code> với PyTorch).</p>
+<blockquote class="callout"><p><strong>Ghi chú giảng dạy:</strong> CC <strong>không phải</strong> số hiệu model GPU và cũng <strong>không phải</strong> phiên bản driver. Đây là lỗi nhận thức phổ biến của người mới.</p></blockquote>
+<h2 id="sec-5"><span class="sec-num">05</span><span class="sec-title">NVIDIA Driver — &quot;hệ điều hành&quot; của GPU</span><a class="heading-anchor" href="#sec-5" aria-label="Liên kết tới mục này">#</a></h2>
+<p><strong>NVIDIA Driver</strong> có thể coi như <strong>hệ điều hành của GPU</strong>. Đây là thành phần phần mềm <strong>bắt buộc</strong> phải cài trên hệ điều hành của host, cần thiết cho <strong>mọi</strong> mục đích sử dụng GPU, kể cả hiển thị và đồ họa.</p>
+<p>Các điểm cần nhớ:</p>
+<ul><li>Driver là <strong>nền tảng</strong> của CUDA platform.</li><li>Ngoài CUDA, driver còn cung cấp mọi phương thức khác để dùng GPU: <strong>Vulkan</strong>, <strong>Direct3D</strong>, ...</li><li>Driver có phiên bản riêng, ví dụ <strong>r580</strong>.</li><li>Driver là sản phẩm <strong>tách biệt</strong> với CUDA Toolkit.</li></ul>
+<div class="code-block code-block--text">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Sơ đồ</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-text">Ứng dụng CUDA ──► CUDA Toolkit ──► Driver API ──► NVIDIA Driver ──► GPU
+Ứng dụng Vulkan/D3D ─────────────────────────────► NVIDIA Driver ──► GPU</code></pre>
+</div>
+<p><strong>Hệ quả thực tế:</strong> nâng cấp CUDA Toolkit lên bản mới có thể yêu cầu driver tối thiểu mới hơn. Tài liệu <strong>CUDA Compatibility</strong> quy định chi tiết ma trận tương thích giữa GPU, driver và Toolkit.</p>
+<h2 id="sec-6"><span class="sec-num">06</span><span class="sec-title">CUDA Toolkit và CUDA Runtime</span><a class="heading-anchor" href="#sec-6" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-6-1"><span class="h3-num">6.1</span>CUDA Toolkit<a class="heading-anchor" href="#sec-6-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p><strong>CUDA Toolkit</strong> là tập hợp <strong>thư viện, header và công cụ</strong> để viết, build và phân tích phần mềm tận dụng GPU:</p>
+<ul><li>Trình biên dịch <strong><code>nvcc</code></strong>.</li><li>Thư viện toán học và tính toán: <strong>cuBLAS, cuFFT, cuDNN, Thrust, CUB</strong>, ...</li><li>Công cụ phân tích/profiling: <strong>Nsight Systems, Nsight Compute</strong>, ...</li><li>Công cụ kiểm tra binary: <strong><code>cuobjdump</code></strong>, <strong><code>nvdisasm</code></strong>, ...</li><li><strong>CUDA Runtime</strong> và các header đi kèm.</li></ul>
+<p>Đây là <strong>sản phẩm phần mềm riêng</strong>, không nằm trong driver.</p>
+<h3 id="sec-6-2"><span class="h3-num">6.2</span>CUDA Runtime<a class="heading-anchor" href="#sec-6-2" aria-label="Liên kết tới mục này">#</a></h3>
+<p><strong>CUDA Runtime</strong> là một thư viện đặc biệt của Toolkit, cung cấp:</p>
+<ul><li><strong>API</strong> (gọi là <strong>CUDA Runtime API</strong>) để làm các việc thường gặp: cấp phát bộ nhớ, sao chép dữ liệu giữa GPU ↔ GPU/CPU, khởi chạy kernel.</li><li><strong>Language extensions</strong> cho C++ (ví dụ cú pháp <code>&lt;&lt;&lt;...&gt;&gt;&gt;</code> để launch kernel, các từ khóa <code>__global__</code>, <code>__device__</code>).</li></ul>
+<h3 id="sec-6-3"><span class="h3-num">6.3</span>Runtime API vs Driver API<a class="heading-anchor" href="#sec-6-3" aria-label="Liên kết tới mục này">#</a></h3>
+<p><strong>CUDA Runtime API được hiện thực bên trên một API cấp thấp hơn</strong> gọi là <strong>CUDA Driver API</strong> — API do NVIDIA Driver cung cấp.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Tiêu chí</th><th>CUDA Runtime API</th><th>CUDA Driver API</th></tr></thead>
+<tbody>
+<tr><td>Thư viện</td><td><code>cudart</code> (trong Toolkit)</td><td><code>libcuda</code> (trong Driver)</td></tr>
+<tr><td>Header</td><td><code>cuda_runtime.h</code></td><td><code>cuda.h</code></td></tr>
+<tr><td>Mức trừu tượng</td><td>Cao, tiện dụng</td><td>Thấp, chi tiết</td></tr>
+<tr><td>Khởi tạo</td><td>Tự động (implicit)</td><td>Tường minh: <code>cuInit</code>, context</td></tr>
+<tr><td>Cấp phát bộ nhớ</td><td><code>cudaMalloc</code></td><td><code>cuMemAlloc</code></td></tr>
+<tr><td>Sao chép</td><td><code>cudaMemcpy</code></td><td><code>cuMemcpyHtoD</code>, ...</td></tr>
+<tr><td>Launch kernel</td><td><code>kernel&lt;&lt;&lt;grid, block&gt;&gt;&gt;()</code></td><td><code>cuLaunchKernel(...)</code></td></tr>
+<tr><td>Liên kết</td><td><code>-lcudart</code></td><td><code>-lcuda</code></td></tr>
+<tr><td>Tính năng</td><td>Đa số tính năng phổ biến</td><td><strong>Một số tính năng chỉ có ở Driver API</strong></td></tr>
+</tbody>
+</table></div>
+<p>Điểm quan trọng:</p>
+<ul><li><strong>Mọi chức năng của Runtime API đều có thể làm được bằng Driver API</strong> (vì Runtime được xây trên Driver API).</li><li><strong>Một số tính năng chỉ tồn tại ở Driver API</strong> (ví dụ một số điều khiển cấp context/module/JIT).</li><li>Ứng dụng có thể dùng <strong>một trong hai</strong>, hoặc <strong>cả hai xen kẽ</strong> (interoperability).</li></ul>
+<p>Tài liệu tham chiếu:</p>
+<ul><li>Runtime API: <a href="https://docs.nvidia.com/cuda/cuda-runtime-api/index.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/cuda-runtime-api/index.html</a></li><li>Driver API: <a href="https://docs.nvidia.com/cuda/cuda-driver-api/index.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/cuda-driver-api/index.html</a></li></ul>
+<blockquote class="callout"><p><strong>Ví dụ trực quan:</strong> Runtime API giống &quot;thư viện bậc cao&quot; (như <code>std::vector</code>), Driver API giống &quot;system call&quot; (như <code>mmap</code>). Dùng Runtime API cho hầu hết công việc; hạ xuống Driver API khi cần kiểm soát chi tiết.</p></blockquote>
+<h2 id="sec-7"><span class="sec-num">07</span><span class="sec-title">PTX — kiến trúc tập lệnh ảo</span><a class="heading-anchor" href="#sec-7" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-7-1"><span class="h3-num">7.1</span>PTX là gì?<a class="heading-anchor" href="#sec-7-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p><strong>Parallel Thread Execution (PTX)</strong> là <strong>kiến trúc tập lệnh ảo (virtual ISA)</strong> — một lớp &quot;vô hình&quot; nhưng nền tảng của CUDA platform.</p>
+<ul><li>PTX là <strong>hợp ngữ bậc cao</strong> (high-level assembly) cho GPU NVIDIA.</li><li>PTX tạo <strong>lớp trừu tượng</strong> trên <strong>ISA vật lý</strong> của phần cứng GPU thật.</li><li>Có thể viết ứng dụng <strong>trực tiếp bằng PTX</strong>, nhưng thường <strong>không cần thiết</strong> và làm tăng độ phức tạp.</li><li>Các DSL và compiler của ngôn ngữ bậc cao có thể <strong>sinh PTX như IR</strong> (intermediate representation), rồi dùng công cụ <strong>offline</strong> hoặc <strong>JIT</strong> của NVIDIA để tạo binary GPU thực thi.</li></ul>
+<p>Nhờ vậy, nền tảng CUDA có thể được lập trình từ <strong>nhiều ngôn ngữ khác ngoài các ngôn ngữ mà công cụ NVIDIA hỗ trợ trực tiếp</strong> (như <code>nvcc</code>).</p>
+<h3 id="sec-7-2"><span class="h3-num">7.2</span>Phiên bản PTX<a class="heading-anchor" href="#sec-7-2" aria-label="Liên kết tới mục này">#</a></h3>
+<p>PTX là ISA ảo <strong>có phiên bản</strong>, tương ứng với Compute Capability:</p>
+<blockquote class="callout"><p>PTX hỗ trợ đầy đủ tính năng của CC 8.0 được gọi là <strong><code>compute_80</code></strong>.</p></blockquote>
+<p>Tài liệu đầy đủ: <a href="https://docs.nvidia.com/cuda/parallel-thread-execution/index.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/parallel-thread-execution/index.html</a></p>
+<h3 id="sec-7-3"><span class="h3-num">7.3</span>Ẩn dụ<a class="heading-anchor" href="#sec-7-3" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Khái niệm CUDA</th><th>Tương tự</th></tr></thead>
+<tbody>
+<tr><td>PTX</td><td>Bytecode Java (<code>.class</code>) — chạy được trên nhiều nền tảng qua JIT</td></tr>
+<tr><td>Cubin</td><td>Mã máy native của từng kiến trúc (như <code>.so</code>/<code>.dll</code> đã biên dịch)</td></tr>
+<tr><td>Fatbin</td><td>&quot;Universal binary&quot; chứa nhiều biến thể cho nhiều kiến trúc</td></tr>
+</tbody>
+</table></div>
+<h2 id="sec-8"><span class="sec-num">08</span><span class="sec-title">Cubin và Fatbin</span><a class="heading-anchor" href="#sec-8" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-8-1"><span class="h3-num">8.1</span>Quy trình biên dịch<a class="heading-anchor" href="#sec-8-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Ứng dụng CUDA thường viết bằng ngôn ngữ bậc cao như C++:</p>
+<div class="code-block code-block--text">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Sơ đồ</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-text">Mã C++ CUDA
+    │  nvcc (front-end)
+    ▼
+PTX (compute_XX)
+    │  ptxas (assembler, offline hoặc JIT)
+    ▼
+Cubin (sm_XX)  ← binary thật cho GPU vật lý</code></pre>
+</div>
+<ul><li><strong>Cubin</strong> = <strong>CUDA binary</strong>: binary thật cho một <strong>SM version cụ thể</strong>, ví dụ <code>sm_120</code>.</li><li>Executable/library chứa <strong>cả mã CPU lẫn mã GPU</strong>.</li><li>Mã GPU được lưu trong một container gọi là <strong>fatbin</strong>.</li></ul>
+<h3 id="sec-8-2"><span class="h3-num">8.2</span>Fatbin chứa gì?<a class="heading-anchor" href="#sec-8-2" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Fatbin có thể chứa:</p>
+<ul><li><strong>Nhiều cubin</strong> cho nhiều kiến trúc khác nhau (nhiều SM version).</li><li><strong>Một hoặc nhiều phiên bản PTX</strong> (dùng cho JIT — xem mục 10).</li></ul>
+<p>Khi ứng dụng chạy, mã GPU được nạp lên GPU cụ thể và <strong>binary tốt nhất cho GPU đó trong fatbin</strong> được sử dụng.</p>
+<figure class="figure figure--portrait">
+  <div class="figure-media">
+    <a href="images/fatbin.png" target="_blank" rel="noopener noreferrer">
+      <img src="images/fatbin.png" alt="Fatbin trong executable/library" loading="lazy" decoding="async">
+    </a>
+  </div>
+  
+</figure>
+<p><em>Hình 10 (nguồn NVIDIA): Binary của executable/library chứa cả mã CPU và container fatbin cho mã GPU. Fatbin có thể chứa <strong>cubin</strong> (binary GPU) và <strong>PTX</strong> (ISA ảo). PTX có thể được <strong>JIT compile</strong> cho các kiến trúc tương lai.</em></p>
+<p>Ví dụ nội dung một fatbin:</p>
+<div class="code-block code-block--text">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Sơ đồ</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-text">app (executable)
+├── CPU code (x86-64)
+└── fatbin
+    ├── cubin sm_80
+    ├── cubin sm_90
+    └── PTX compute_90   ← dự phòng cho GPU tương lai</code></pre>
+</div>
+<p>Có thể kiểm tra bằng công cụ:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Bash</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-bash">cuobjdump -lelf app     # liệt kê các cubin
+cuobjdump -lptx app     # liệt kê các PTX
+cuobjdump -sass app     # xem mã SASS (assembly thật của GPU)</code></pre>
+</div>
+<h2 id="sec-9"><span class="sec-num">09</span><span class="sec-title">Tương thích nhị phân (Binary Compatibility)</span><a class="heading-anchor" href="#sec-9" aria-label="Liên kết tới mục này">#</a></h2>
+<p>NVIDIA <strong>chỉ đảm bảo tương thích nhị phân trong những trường hợp nhất định</strong>:</p>
+<h3 id="sec-9-1"><span class="h3-num">9.1</span>Quy tắc<a class="heading-anchor" href="#sec-9-1" aria-label="Liên kết tới mục này">#</a></h3>
+<ol><li><strong>Trong cùng major version CC</strong>: GPU có minor CC <strong>lớn hơn hoặc bằng</strong> phiên bản cubin được build thì <strong>nạp và chạy được</strong> cubin đó.</li><li><strong>Khác major version CC</strong>: <strong>KHÔNG</strong> tương thích nhị phân.</li></ol>
+<h3 id="sec-9-2"><span class="h3-num">9.2</span>Ví dụ<a class="heading-anchor" href="#sec-9-2" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Cubin build cho <strong>CC 8.6</strong> (<code>sm_86</code>):</p>
+<div class="table-wrap"><table>
+<thead><tr><th>GPU đích</th><th>Chạy được?</th><th>Lý do</th></tr></thead>
+<tbody>
+<tr><td>CC 8.6 (<code>sm_86</code>)</td><td>✅</td><td>Cùng major, minor bằng</td></tr>
+<tr><td>CC 8.9 (<code>sm_89</code>)</td><td>✅</td><td>Cùng major, minor lớn hơn</td></tr>
+<tr><td>CC 8.0 (<code>sm_80</code>)</td><td>❌</td><td>Cùng major nhưng minor nhỏ hơn (0 &lt; 6)</td></tr>
+<tr><td>CC 9.0 (<code>sm_90</code>)</td><td>❌</td><td>Khác major (9 ≠ 8)</td></tr>
+<tr><td>CC 12.0 (<code>sm_120</code>)</td><td>❌</td><td>Khác major</td></tr>
+</tbody>
+</table></div>
+<blockquote class="callout rule"><p><strong>Quy tắc nhớ:</strong> <em>&quot;Cùng họ thì tiến được, khác họ thì không.&quot;</em> (8.x chạy được 8.y với y ≥ x; 8.x không chạy trên 9.x).</p></blockquote>
+<blockquote class="callout"><p><strong>Từ CC 10.0 trở đi:</strong> trong cùng một GPU family, driver còn hỗ trợ <strong>off-target finalization</strong> cho cubin (mục 11), nên khả năng chạy thực tế có thể rộng hơn quy tắc minor ≥ nêu trên. Quy tắc nền tảng vẫn giữ nguyên: <strong>khác major thì không tương thích nhị phân</strong>.</p></blockquote>
+<h3 id="sec-9-3"><span class="h3-num">9.3</span>Lưu ý quan trọng<a class="heading-anchor" href="#sec-9-3" aria-label="Liên kết tới mục này">#</a></h3>
+<ul><li>Tương thích nhị phân <strong>chỉ được đảm bảo cho binary do công cụ NVIDIA tạo ra</strong> (như <code>nvcc</code>).</li><li><strong>Không hỗ trợ</strong> việc tự chỉnh sửa hoặc tự sinh binary cho GPU NVIDIA.</li><li>Mọi bảo đảm tương thích <strong>mất hiệu lực nếu binary bị sửa đổi</strong> dưới bất kỳ hình thức nào.</li></ul>
+<h2 id="sec-10"><span class="sec-num">10</span><span class="sec-title">Tương thích PTX và biên dịch Just-in-Time</span><a class="heading-anchor" href="#sec-10" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-10-1"><span class="h3-num">10.1</span>Tương thích PTX<a class="heading-anchor" href="#sec-10-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Khi ứng dụng lưu <strong>phiên bản PTX</strong> của mã GPU, PTX đó có thể được <strong>JIT compile tại runtime</strong> cho <strong>mọi Compute Capability bằng hoặc cao hơn</strong> CC của PTX.</p>
+<p>Ví dụ:</p>
+<blockquote class="callout"><p>Ứng dụng chứa PTX <code>compute_80</code> → có thể JIT compile cho các SM đời sau, như <code>sm_120</code>, ngay khi chạy.</p></blockquote>
+<p>Điều này mang lại <strong>tương thích tiến (forward compatibility)</strong> với GPU tương lai mà <strong>không cần build lại</strong> ứng dụng/thư viện.</p>
+<h3 id="sec-10-2"><span class="h3-num">10.2</span>Just-in-Time Compilation (JIT)<a class="heading-anchor" href="#sec-10-2" aria-label="Liên kết tới mục này">#</a></h3>
+<p><strong>JIT compilation</strong> là việc <strong>device driver biên dịch PTX → binary</strong> tại thời điểm ứng dụng nạp PTX.</p>
+<p>Ưu điểm:</p>
+<ul><li>Chạy được trên thiết bị <strong>chưa tồn tại</strong> lúc biên dịch ứng dụng.</li><li>Hưởng lợi từ <strong>cải tiến compiler</strong> trong driver mới.</li></ul>
+<p>Nhược điểm:</p>
+<ul><li><strong>Tăng thời gian nạp ứng dụng</strong>.</li></ul>
+<h3 id="sec-10-3"><span class="h3-num">10.3</span>Compute cache<a class="heading-anchor" href="#sec-10-3" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Khi driver JIT compile PTX, nó <strong>tự động cache</strong> bản binary sinh ra để tránh biên dịch lại ở các lần chạy sau:</p>
+<ul><li>Cache gọi là <strong>compute cache</strong>.</li><li>Cache <strong>tự động bị vô hiệu hóa khi driver được nâng cấp</strong>, để ứng dụng hưởng cải tiến của JIT compiler mới.</li></ul>
+<h3 id="sec-10-4"><span class="h3-num">10.4</span>Kiểm soát JIT<a class="heading-anchor" href="#sec-10-4" aria-label="Liên kết tới mục này">#</a></h3>
+<ul><li>Cách thức và thời điểm JIT đã được <strong>nới lỏng</strong> so với các bản CUDA đầu tiên → linh hoạt hơn (xem <strong>Lazy Loading</strong>, mục 4.9 của guide).</li><li>Có các <strong>biến môi trường</strong> điều khiển hành vi JIT (mục 5.2 <em>CUDA Environment Variables</em>).</li><li><strong>NVRTC</strong>: thư viện biên dịch runtime cho CUDA C++, cho phép biên dịch mã C++ device → PTX <strong>ngay tại runtime</strong> (thay vì dùng <code>nvcc</code> offline).</li></ul>
+<h3 id="sec-10-5"><span class="h3-num">10.5</span>Bảng so sánh nhanh<a class="heading-anchor" href="#sec-10-5" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Cubin (binary)</th><th>PTX (virtual ISA)</th></tr></thead>
+<tbody>
+<tr><td>Bản chất</td><td>Mã máy cho SM cụ thể</td><td>Hợp ngữ ảo có phiên bản</td></tr>
+<tr><td>Tương thích</td><td>Cùng major, minor ≥</td><td>Mọi CC ≥ CC của PTX</td></tr>
+<tr><td>Cần JIT?</td><td>Không (trừ CC 10.0+ off-target)</td><td>Có</td></tr>
+<tr><td>Thời gian nạp</td><td>Nhanh</td><td>Chậm hơn (lần đầu)</td></tr>
+<tr><td>Chạy GPU tương lai</td><td>Không</td><td>Có</td></tr>
+<tr><td>Kích thước</td><td>Lớn hơn (mỗi kiến trúc)</td><td>Nhỏ, dùng chung</td></tr>
+</tbody>
+</table></div>
+<h2 id="sec-11"><span class="sec-num">11</span><span class="sec-title">Binary Finalization (từ Compute Capability 10.0)</span><a class="heading-anchor" href="#sec-11" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-11-1"><span class="h3-num">11.1</span>Bối cảnh<a class="heading-anchor" href="#sec-11-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Từ <strong>Compute Capability 10.0</strong>, tương thích nhị phân <strong>trong cùng một GPU family</strong> được <strong>quản lý bởi phần mềm</strong> (NVIDIA driver).</p>
+<ul><li>Cubin cho CC 10.0+ dùng <strong>định dạng mở rộng</strong> để hỗ trợ tương thích trong family.</li><li>Binary được <strong>finalize</strong> cho một kiến trúc đích có thể:<ul><li>Chạy <strong>trực tiếp</strong> trên kiến trúc đó (<strong>on-target</strong>), hoặc</li><li>Được <strong>re-finalize tại runtime</strong> cho GPU khác <strong>được đảm bảo tương thích nhị phân</strong>.</li></ul></li><li>Cubin cho <strong>CC 9.x trở về trước KHÔNG</strong> đủ điều kiện re-finalize tại runtime.</li></ul>
+<h3 id="sec-11-2"><span class="h3-num">11.2</span>Off-target finalization / off-target execution<a class="heading-anchor" href="#sec-11-2" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Khi cubin CC 10.0+ được tạo cho kiến trúc A nhưng nạp trên kiến trúc B <strong>tương thích trong cùng GPU family</strong>:</p>
+<ul><li>Driver thực hiện <strong>just-in-time finalization</strong> để &quot;buộc&quot; cubin vào kiến trúc GPU đích.</li><li>Quá trình này gọi là <strong>off-target finalization</strong>.</li><li>Kết quả: <strong>off-target execution</strong> — cubin chạy trên kiến trúc khác trong cùng family.</li></ul>
+<p>Khi cubin nạp đúng kiến trúc đã tạo → <strong>on-target execution</strong>, <strong>không cần finalization thêm</strong>.</p>
+<h3 id="sec-11-3"><span class="h3-num">11.3</span>Phân biệt với PTX JIT<a class="heading-anchor" href="#sec-11-3" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>PTX JIT compilation</th><th>Off-target finalization</th></tr></thead>
+<tbody>
+<tr><td>Đầu vào</td><td>PTX (ISA ảo)</td><td>Cubin đã finalize cho kiến trúc khác</td></tr>
+<tr><td>Công việc</td><td>Biên dịch PTX → binary hoàn chỉnh</td><td>Re-finalize cubin cho kiến trúc đích</td></tr>
+<tr><td>Chi phí</td><td><strong>Đắt</strong></td><td><strong>Rẻ hơn đáng kể</strong>, nhưng vẫn tăng thời gian nạp so với on-target</td></tr>
+<tr><td>Áp dụng</td><td>Mọi CC ≥ CC của PTX</td><td>CC 10.0+</td></tr>
+</tbody>
+</table></div>
+<blockquote class="callout warn"><p><strong>Cảnh báo:</strong> đừng nhầm <strong>just-in-time finalization</strong> với <strong>PTX JIT compilation</strong>. Đây là hai cơ chế khác nhau.</p></blockquote>
+<h3 id="sec-11-4"><span class="h3-num">11.4</span>Chi phí và cache<a class="heading-anchor" href="#sec-11-4" aria-label="Liên kết tới mục này">#</a></h3>
+<p>Chi phí off-target finalization phụ thuộc vào:</p>
+<ul><li><strong>Lượng code</strong> cần finalize.</li><li><strong>Tài nguyên CPU host</strong> sẵn có khi nạp module.</li><li><strong>Mối quan hệ</strong> giữa kiến trúc nguồn và kiến trúc đích.</li></ul>
+<p>Ứng dụng nạp <strong>module lớn</strong> hoặc <strong>nhiều module</strong> có thể thấy <strong>thời gian khởi động tăng</strong> khi cubin được finalize off-target.</p>
+<p>Tương tự PTX JIT, driver <strong>có thể cache</strong> kết quả off-target finalization để tránh lặp lại ở các lần chạy sau. Cache được điều khiển bởi <strong>cùng nhóm biến môi trường cache</strong> của CUDA (mục 5.2.2 của guide).</p>
+<h2 id="sec-12"><span class="sec-num">12</span><span class="sec-title">Lazy Function Finalization (LFF)</span><a class="heading-anchor" href="#sec-12" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-12-1"><span class="h3-num">12.1</span>Cơ chế<a class="heading-anchor" href="#sec-12-1" aria-label="Liên kết tới mục này">#</a></h3>
+<p><strong>Lazy Function Finalization (LFF)</strong> được <strong>bật mặc định</strong> cho off-target finalization.</p>
+<ul><li>Thay vì finalize <strong>toàn bộ cubin</strong> ngay khi nạp, driver <strong>chờ đến khi kernel được launch</strong>.</li><li>Khi đó driver chỉ finalize <strong>kernel đó</strong> và <strong>các device function mà nó có thể gọi</strong>.</li></ul>
+<h3 id="sec-12-2"><span class="h3-num">12.2</span>Khi nào có lợi?<a class="heading-anchor" href="#sec-12-2" aria-label="Liên kết tới mục này">#</a></h3>
+<p><strong>Có lợi</strong> khi:</p>
+<ul><li>Ứng dụng nạp <strong>module lớn</strong> nhưng chỉ dùng <strong>một tập nhỏ kernel</strong>.</li><li>Ví dụ: link với thư viện lớn nhưng chỉ launch vài kernel.</li></ul>
+<p><strong>Không có lợi</strong> khi:</p>
+<ul><li>Ứng dụng dùng <strong>hầu hết</strong> các function trong module.</li></ul>
+<p>Lý do: <strong>eager finalization</strong> có thể dùng <strong>nhiều CPU thread</strong> và <strong>kết quả được lưu vào compute cache</strong>. Khi LFF hoạt động:</p>
+<ul><li><strong>Finalization song song bị tắt</strong>.</li><li><strong>Caching bị tắt</strong>.</li></ul>
+<h3 id="sec-12-3"><span class="h3-num">12.3</span>So sánh LFF với eager finalization song song<a class="heading-anchor" href="#sec-12-3" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Bash</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-bash"># Tắt LFF → finalize eager (có thể song song + cache)
+CUDA_DISABLE_FUNCTION_LAZY_FINALIZATION=1
+# Số thread finalize (ví dụ 8)
+CUDA_BINARY_LOADER_THREAD_COUNT=8</code></pre>
+</div>
+<p>Tùy chọn tương đương ở <strong>Driver API</strong>:</p>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">C</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-c">CU_JIT_BINARY_LOADER_THREAD_COUNT</code></pre>
+</div>
+<p>Xem thêm <strong>CUDA Environment Variables</strong> (mục 5.2) để biết các điều khiển khác.</p>
+<blockquote class="callout tip"><p><strong>Mẹo thực hành:</strong> nếu ứng dụng khởi động chậm do nạp module lớn, hãy thử đo với LFF bật (mặc định) và tắt (<code>CUDA_DISABLE_FUNCTION_LAZY_FINALIZATION=1</code> + tăng thread) để chọn cấu hình tốt hơn cho workload của bạn.</p></blockquote>
+<h2 id="sec-13"><span class="sec-num">13</span><span class="sec-title">Tổng hợp: đường đi của một kernel</span><a class="heading-anchor" href="#sec-13" aria-label="Liên kết tới mục này">#</a></h2>
+
+<div class="pipeline" role="img" aria-label="Sơ đồ đường đi của kernel: mã CUDA C++ qua nvcc thành PTX, qua ptxas thành cubin, đóng gói vào fatbin; khi chạy có ba nhánh: chạy trực tiếp, JIT từ PTX, hoặc off-target finalization.">
+  <p class="pipe-title">Đường đi của một kernel</p>
+  <div class="pipe-row">
+    <div class="pipe-node">
+      <span class="pipe-step">01 · SOURCE</span>
+      <strong>Mã CUDA C++</strong>
+      <code>app.cu</code>
+    </div>
+    <div class="pipe-link"><span>nvcc</span></div>
+    <div class="pipe-node">
+      <span class="pipe-step">02 · VIRTUAL ISA</span>
+      <strong>PTX</strong>
+      <code>compute_XX</code>
+    </div>
+    <div class="pipe-link"><span>ptxas</span></div>
+    <div class="pipe-node">
+      <span class="pipe-step">03 · GPU BINARY</span>
+      <strong>Cubin</strong>
+      <code>sm_XX</code>
+    </div>
+    <div class="pipe-link"><span>đóng gói</span></div>
+    <div class="pipe-node pipe-node--accent">
+      <span class="pipe-step">04 · CONTAINER</span>
+      <strong>Fatbin</strong>
+      <code>cubin + PTX</code>
+    </div>
+  </div>
+  <div class="pipe-down">Executable / Library &nbsp;=&nbsp; CPU code &nbsp;+&nbsp; fatbin</div>
+  <div class="pipe-row pipe-row--choices">
+    <div class="pipe-choice">
+      <span class="tag tag-green">CUBIN PHÙ HỢP</span>
+      <strong>Chạy trực tiếp</strong>
+      <small>on-target · nạp nhanh nhất</small>
+    </div>
+    <div class="pipe-choice">
+      <span class="tag tag-blue">CHỈ CÓ PTX</span>
+      <strong>JIT compile</strong>
+      <small>tương thích tiến · chậm hơn</small>
+    </div>
+    <div class="pipe-choice">
+      <span class="tag tag-amber">CC 10.0+ · CÙNG FAMILY</span>
+      <strong>Off-target finalization</strong>
+      <small>re-finalize cubin · rẻ hơn JIT</small>
+    </div>
+  </div>
+  <div class="pipe-cache">Kết quả JIT / finalization → <strong>compute cache</strong> · tự vô hiệu khi nâng cấp driver</div>
+</div>
+<p>Tóm tắt bằng lời:</p>
+<ol><li><code>nvcc</code> biên dịch C++ → <strong>PTX</strong>.</li><li><code>ptxas</code> (offline hoặc JIT) biên dịch PTX → <strong>cubin</strong>.</li><li>Cả cubin và PTX được đóng gói vào <strong>fatbin</strong>, nằm trong executable/library.</li><li>Khi chạy, driver chọn mã phù hợp:<ul><li>Có <strong>cubin</strong> khớp/tương thích → chạy ngay.</li><li>Không có → <strong>JIT compile PTX</strong> (nếu có PTX).</li><li>CC 10.0+ cùng family → có thể <strong>off-target finalization</strong>.</li></ul></li><li>Kết quả JIT/finalization có thể được <strong>cache</strong> để tái sử dụng.</li></ol>
+<h2 id="sec-14"><span class="sec-num">14</span><span class="sec-title">Thực hành</span><a class="heading-anchor" href="#sec-14" aria-label="Liên kết tới mục này">#</a></h2>
+<h3 id="sec-14-1"><span class="h3-num">14.1</span>Build cho một GPU cụ thể (chỉ cubin)<a class="heading-anchor" href="#sec-14-1" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Bash</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-bash"># Chỉ nhúng cubin sm_86
+nvcc app.cu -gencode arch=compute_86,code=sm_86 -o app</code></pre>
+</div>
+<p>Kết quả: chạy trên CC 8.6 và 8.9; <strong>không</strong> chạy trên 8.0 hay 9.x.</p>
+<h3 id="sec-14-2"><span class="h3-num">14.2</span>Build &quot;an toàn&quot; cho hiện tại + tương lai<a class="heading-anchor" href="#sec-14-2" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Bash</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-bash"># Nhúng cubin sm_86 + PTX compute_86
+nvcc app.cu \
+  -gencode arch=compute_86,code=sm_86 \
+  -gencode arch=compute_86,code=compute_86 \
+  -o app</code></pre>
+</div>
+<p>Kết quả: chạy native trên 8.6/8.9; JIT cho GPU mới hơn (9.x, 10.x, 12.x, ...).</p>
+<blockquote class="callout"><p><code>-arch=sm_86</code> là dạng viết tắt tương đương <code>-gencode arch=compute_86,code=sm_86</code> (chỉ cubin). Vì vậy nếu cần tương thích tiến, hãy chỉ định <strong>cả PTX</strong> bằng <code>-gencode</code> như trên.</p></blockquote>
+<h3 id="sec-14-3"><span class="h3-num">14.3</span>Build cho nhiều kiến trúc<a class="heading-anchor" href="#sec-14-3" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Bash</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-bash">nvcc app.cu \
+  -gencode arch=compute_80,code=sm_80 \
+  -gencode arch=compute_90,code=sm_90 \
+  -gencode arch=compute_90,code=compute_90 \
+  -o app</code></pre>
+</div>
+<h3 id="sec-14-4"><span class="h3-num">14.4</span>Build cho GPU đang có trên máy<a class="heading-anchor" href="#sec-14-4" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Bash</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-bash">nvcc app.cu -arch=native -o app</code></pre>
+</div>
+<h3 id="sec-14-5"><span class="h3-num">14.5</span>Kiểm tra fatbin<a class="heading-anchor" href="#sec-14-5" aria-label="Liên kết tới mục này">#</a></h3>
+<div class="code-block">
+  <div class="code-head">
+    <span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="code-lang">Bash</span>
+    <button class="copy-btn" type="button">Sao chép</button>
+  </div>
+  <pre><code class="language-bash">cuobjdump -lelf app   # danh sách cubin
+cuobjdump -lptx app   # danh sách PTX</code></pre>
+</div>
+<h3 id="sec-14-6"><span class="h3-num">14.6</span>Bài tập<a class="heading-anchor" href="#sec-14-6" aria-label="Liên kết tới mục này">#</a></h3>
+<ol><li>Biên dịch một chương trình &quot;Hello, CUDA&quot; với 3 cấu hình: chỉ cubin, cubin + PTX, nhiều kiến trúc. Dùng <code>cuobjdump</code> để chỉ ra sự khác biệt trong fatbin.</li><li>Chạy <code>nvidia-smi --query-gpu=compute_cap</code> và xác định cờ <code>-gencode</code> phù hợp cho máy của bạn.</li><li>Giải thích vì sao một binary build <code>sm_86</code> không chạy được trên GPU CC 8.0 nhưng <strong>cùng một binary</strong> lại chạy được trên CC 8.9.</li></ol>
+<h2 id="sec-15"><span class="sec-num">15</span><span class="sec-title">Những bẫy thường gặp</span><a class="heading-anchor" href="#sec-15" aria-label="Liên kết tới mục này">#</a></h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Bẫy</th><th>Thực tế</th></tr></thead>
+<tbody>
+<tr><td>&quot;CC là số model GPU&quot;</td><td>CC là phiên bản kiến trúc/tính năng, không phải model.</td></tr>
+<tr><td>&quot;Build <code>sm_86</code> là chạy mọi GPU mới&quot;</td><td>Chỉ chạy cùng major với minor ≥ 6. Muốn chạy GPU mới cần PTX hoặc build thêm cubin.</td></tr>
+<tr><td>&quot;Cứ cài Toolkit mới là đủ&quot;</td><td>Cần <strong>driver</strong> đủ mới; Toolkit và driver là hai sản phẩm riêng.</td></tr>
+<tr><td>&quot;Có PTX là không cần cubin&quot;</td><td>PTX phải JIT → tăng thời gian nạp; cubin native vẫn nhanh nhất.</td></tr>
+<tr><td>&quot;Off-target finalization = PTX JIT&quot;</td><td>Hai cơ chế khác nhau; off-target finalization rẻ hơn nhiều.</td></tr>
+<tr><td>&quot;Sửa binary cho tương thích&quot;</td><td>Làm mất hiệu lực mọi bảo đảm tương thích; chỉ dùng công cụ NVIDIA.</td></tr>
+<tr><td>&quot;Runtime API và Driver API là một&quot;</td><td>Runtime API nằm <strong>trên</strong> Driver API; một số tính năng chỉ có ở Driver API.</td></tr>
+</tbody>
+</table></div>
+<h2 id="sec-16"><span class="sec-num">16</span><span class="sec-title">Tóm tắt bài giảng</span><a class="heading-anchor" href="#sec-16" aria-label="Liên kết tới mục này">#</a></h2>
+<ul><li><strong>Nền tảng CUDA</strong> = phần cứng GPU + NVIDIA Driver + CUDA Toolkit + Runtime + PTX + cubin/fatbin.</li><li><strong>Compute Capability <code>X.Y</code></strong> xác định tính năng và tham số phần cứng; tương ứng <strong>SM version <code>sm_XY</code></strong>.</li><li><strong>NVIDIA Driver</strong> là &quot;hệ điều hành&quot; của GPU, cần cho mọi ứng dụng GPU; <strong>CUDA Toolkit</strong> là bộ SDK riêng.</li><li><strong>CUDA Runtime API</strong> được xây trên <strong>CUDA Driver API</strong>; Runtime tiện dụng, Driver chi tiết và có thêm một số tính năng.</li><li><strong>PTX</strong> là ISA ảo có phiên bản (<code>compute_XY</code>), đóng vai trò lớp trung gian và cho phép <strong>forward compatibility</strong>.</li><li><strong>Cubin</strong> là binary cho một SM cụ thể; <strong>fatbin</strong> là container chứa nhiều cubin + PTX.</li><li><strong>Tương thích nhị phân</strong>: cùng major, minor ≥; <strong>không</strong> khác major.</li><li><strong>PTX JIT</strong>: biên dịch PTX tại runtime cho CC ≥; có <strong>compute cache</strong>.</li><li><strong>CC 10.0+</strong>: <strong>off-target finalization</strong> cho phép cubin chạy trên kiến trúc tương thích cùng family; <strong>LFF</strong> giảm thời gian nạp khi chỉ dùng ít kernel.</li><li>Chọn cờ <code>nvcc</code> theo chiến lược triển khai: cubin cho hiệu năng, PTX cho tương thích tiến.</li></ul>
+<h2 id="sec-17"><span class="sec-num">17</span><span class="sec-title">Câu hỏi ôn tập</span><a class="heading-anchor" href="#sec-17" aria-label="Liên kết tới mục này">#</a></h2>
+<ol><li><strong>Compute Capability là gì?</strong> Nêu ví dụ ánh xạ CC sang SM version.</li><li><strong>Cubin <code>sm_86</code></strong> chạy được trên những GPU nào? Vì sao không chạy trên <code>sm_90</code>?</li><li><strong>PTX <code>compute_80</code></strong> có chạy trên <code>sm_120</code> không? Cơ chế nào giúp điều đó?</li><li>Phân biệt <strong>CUDA Runtime API</strong> và <strong>CUDA Driver API</strong>. API nào nằm trên API nào?</li><li><strong>Fatbin</strong> là gì? Nó có thể chứa những loại mã nào?</li><li><strong>JIT compilation</strong> tăng/giảm điều gì? <strong>Compute cache</strong> hoạt động thế nào khi nâng cấp driver?</li><li><strong>Off-target finalization</strong> là gì? Áp dụng từ CC nào? Khác gì PTX JIT?</li><li><strong>LFF</strong> mặc định bật hay tắt? Khi nào nó có lợi, khi nào không?</li><li>Vì sao nên nhúng <strong>cả cubin lẫn PTX</strong> khi phát hành thư viện?</li><li>Nêu 3 biến môi trường/tùy chọn liên quan đến finalization và JIT trong bài.</li></ol>
+<details class="answers"><summary><strong>Đáp án gợi ý</strong></summary><div class="answers-body">
+<ol><li>CC là số <code>X.Y</code> mô tả tính năng và tham số phần cứng của GPU; CC 12.0 ↔ các SM <code>sm_120</code>.</li><li>Chạy trên CC 8.6 và 8.9 (cùng major 8, minor ≥ 6). Không chạy <code>sm_90</code> vì khác major → không tương thích nhị phân.</li><li>Có, nhờ <strong>PTX JIT</strong>: driver biên dịch PTX <code>compute_80</code> cho kiến trúc đích <code>sm_120</code> tại runtime (CC đích ≥ CC của PTX).</li><li>Runtime API (<code>cudart</code>, <code>cuda_runtime.h</code>) cấp cao, tự động khởi tạo; Driver API (<code>libcuda</code>, <code>cuda.h</code>) cấp thấp, tường minh. Runtime API được hiện thực <strong>trên</strong> Driver API.</li><li>Fatbin là container mã GPU trong executable/library; chứa <strong>cubin</strong> cho nhiều SM version và/hoặc <strong>PTX</strong>.</li><li>JIT tăng thời gian nạp nhưng cho phép chạy GPU mới và hưởng cải tiến compiler; compute cache lưu binary đã JIT và <strong>tự vô hiệu khi driver nâng cấp</strong>.</li><li>Là việc driver re-finalize cubin (CC 10.0+) cho kiến trúc khác cùng GPU family; rẻ hơn PTX JIT nhưng vẫn tăng thời gian nạp; không áp dụng cho CC 9.x trở về trước.</li><li>LFF <strong>bật mặc định</strong> cho off-target finalization. Có lợi khi module lớn nhưng dùng ít kernel; không có lợi khi dùng hầu hết function (vì tắt finalization song song và caching).</li><li>Cubin cho hiệu năng và thời gian nạp nhanh trên GPU hiện có; PTX đảm bảo chạy được trên GPU tương lai mà không cần build lại.</li><li><code>CUDA_DISABLE_FUNCTION_LAZY_FINALIZATION</code>, <code>CUDA_BINARY_LOADER_THREAD_COUNT</code>, <code>CU_JIT_BINARY_LOADER_THREAD_COUNT</code> (ngoài ra nhóm biến cache của CUDA).</li></ol>
+</div></details>
+<h2 id="sec-18"><span class="sec-num">18</span><span class="sec-title">Thuật ngữ</span><a class="heading-anchor" href="#sec-18" aria-label="Liên kết tới mục này">#</a></h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Thuật ngữ</th><th>Giải thích</th></tr></thead>
+<tbody>
+<tr><td><strong>Compute Capability (CC)</strong></td><td>Số <code>X.Y</code> mô tả tính năng và tham số phần cứng của GPU.</td></tr>
+<tr><td><strong>SM (Streaming Multiprocessor)</strong></td><td>Đơn vị xử lý chính trong GPU; phiên bản gắn với CC (<code>sm_XY</code>).</td></tr>
+<tr><td><strong>NVIDIA Driver</strong></td><td>Phần mềm nền tảng cho mọi sử dụng GPU; &quot;hệ điều hành&quot; của GPU.</td></tr>
+<tr><td><strong>CUDA Toolkit</strong></td><td>Bộ thư viện, header, công cụ để phát triển ứng dụng CUDA.</td></tr>
+<tr><td><strong>CUDA Runtime</strong></td><td>Thư viện cung cấp Runtime API + language extensions.</td></tr>
+<tr><td><strong>CUDA Runtime API</strong></td><td>API cấp cao (<code>cudaMalloc</code>, <code>&lt;&lt;&lt;&gt;&gt;&gt;</code>, ...), xây trên Driver API.</td></tr>
+<tr><td><strong>CUDA Driver API</strong></td><td>API cấp thấp do driver cung cấp (<code>cuInit</code>, <code>cuLaunchKernel</code>, ...).</td></tr>
+<tr><td><strong>PTX</strong></td><td>Parallel Thread Execution — ISA ảo, hợp ngữ bậc cao có phiên bản.</td></tr>
+<tr><td><strong>Cubin</strong></td><td>CUDA binary — mã máy cho một SM version cụ thể.</td></tr>
+<tr><td><strong>Fatbin</strong></td><td>Container chứa nhiều cubin và/hoặc PTX trong executable/library.</td></tr>
+<tr><td><strong>JIT</strong></td><td>Just-in-Time compilation — biên dịch PTX tại runtime.</td></tr>
+<tr><td><strong>Compute cache</strong></td><td>Cache binary do JIT sinh ra; vô hiệu khi driver nâng cấp.</td></tr>
+<tr><td><strong>Binary finalization</strong></td><td>Bước gắn cubin với kiến trúc đích; từ CC 10.0 có thể re-finalize tại runtime.</td></tr>
+<tr><td><strong>On-target / Off-target</strong></td><td>Chạy đúng kiến trúc đã build / chạy trên kiến trúc tương thích khác cùng family.</td></tr>
+<tr><td><strong>LFF</strong></td><td>Lazy Function Finalization — finalize từng kernel khi được launch.</td></tr>
+<tr><td><strong>NVRTC</strong></td><td>Thư viện biên dịch CUDA C++ → PTX tại runtime.</td></tr>
+</tbody>
+</table></div>
+<h2 id="sec-19"><span class="sec-num">19</span><span class="sec-title">Tài liệu tham khảo</span><a class="heading-anchor" href="#sec-19" aria-label="Liên kết tới mục này">#</a></h2>
+<ol><li>NVIDIA, <em>CUDA Programming Guide v13.5</em>, §1.3 The CUDA platform — <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/cuda-platform.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/cuda-platform.html</a></li><li>NVIDIA, <em>CUDA Programming Guide</em>, §1.2 Programming Model — <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html</a></li><li>NVIDIA, <em>CUDA Programming Guide</em>, §5.1 Compute Capabilities — <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html</a></li><li>NVIDIA, <em>CUDA Programming Guide</em>, §5.2 Environment Variables — <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/environment-variables.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/environment-variables.html</a></li><li>NVIDIA, <em>CUDA Runtime API</em> — <a href="https://docs.nvidia.com/cuda/cuda-runtime-api/index.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/cuda-runtime-api/index.html</a></li><li>NVIDIA, <em>CUDA Driver API</em> — <a href="https://docs.nvidia.com/cuda/cuda-driver-api/index.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/cuda-driver-api/index.html</a></li><li>NVIDIA, <em>PTX ISA</em> — <a href="https://docs.nvidia.com/cuda/parallel-thread-execution/index.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/parallel-thread-execution/index.html</a></li><li>NVIDIA, <em>CUDA Compatibility</em> — <a href="https://docs.nvidia.com/deploy/cuda-compatibility/index.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/deploy/cuda-compatibility/index.html</a></li><li>NVIDIA, <em>CUDA GPU Compute Capability</em> — <a href="https://developer.nvidia.com/cuda-gpus" target="_blank" rel="noopener noreferrer">https://developer.nvidia.com/cuda-gpus</a></li><li>NVIDIA, <em>CUDA Programming Guide</em>, §2.7 NVCC — <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/nvcc.html" target="_blank" rel="noopener noreferrer">https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/nvcc.html</a></li></ol>
+    </article>
+
+    <footer class="doc-footer">
+      <div class="footer-card">
+        <div class="footer-mark">CUDA</div>
+        <div>
+          <strong>Bài giảng 1.3 — Nền tảng CUDA</strong>
+          <p>Biên soạn từ NVIDIA CUDA Programming Guide v13.5, mục 1.3 “The CUDA platform”. Dùng cho mục đích giảng dạy.</p>
+        </div>
+      </div>
+      <p class="license">Nội dung gốc © 2007–2026 NVIDIA Corporation &amp; affiliates. Hình ảnh được tải từ tài liệu chính thức của NVIDIA và giữ nguyên bản quyền tương ứng. Bản dịch và phần trình bày phục vụ học tập, không phải ấn phẩm chính thức của NVIDIA.</p>
+    </footer>
+  </main>
+</div>
+
+<a class="backtop" href="#top" aria-label="Về đầu trang">↑</a>
+
+<script>
+(function () {
+  'use strict';
+
+  var body = document.body;
+  var topbar = document.querySelector('.topbar');
+  var progress = document.getElementById('progress');
+  var backtop = document.querySelector('.backtop');
+  var menuBtn = document.querySelector('.menu-btn');
+  var overlay = document.querySelector('.overlay');
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+  var headings = tocLinks
+    .map(function (link) {
+      return document.getElementById(link.getAttribute('href').slice(1));
+    })
+    .filter(Boolean);
+
+  function setActive(id) {
+    tocLinks.forEach(function (link) {
+      var isActive = link.getAttribute('href') === '#' + id;
+      link.classList.toggle('active', isActive);
+      if (isActive) {
+        link.setAttribute('aria-current', 'true');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  var ticking = false;
+
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(function () {
+      var doc = document.documentElement;
+      var y = window.scrollY || doc.scrollTop;
+      var max = doc.scrollHeight - window.innerHeight;
+
+      if (progress) {
+        progress.style.width = (max > 0 ? Math.min(100, (y / max) * 100) : 0) + '%';
+      }
+
+      if (backtop) {
+        backtop.classList.toggle('show', y > 680);
+      }
+
+      var offset = (topbar ? topbar.offsetHeight : 58) + 48;
+      var current = headings.length ? headings[0].id : '';
+      for (var i = 0; i < headings.length; i += 1) {
+        if (headings[i].getBoundingClientRect().top <= offset) {
+          current = headings[i].id;
+        } else {
+          break;
+        }
+      }
+      if (current) setActive(current);
+      ticking = false;
+    });
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      body.classList.toggle('nav-open');
+      menuBtn.setAttribute('aria-expanded', body.classList.contains('nav-open') ? 'true' : 'false');
+    });
+  }
+
+  if (overlay) {
+    overlay.addEventListener('click', function () {
+      body.classList.remove('nav-open');
+      if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  tocLinks.forEach(function (link) {
+    link.addEventListener('click', function () {
+      body.classList.remove('nav-open');
+      if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+    });
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      body.classList.remove('nav-open');
+      if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  function legacyCopy(text) {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '-1000px';
+    document.body.appendChild(area);
+    area.select();
+    try {
+      document.execCommand('copy');
+    } catch (error) {
+      /* ignore */
+    }
+    document.body.removeChild(area);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.copy-btn'), function (button) {
+    button.addEventListener('click', function () {
+      var block = button.closest('.code-block');
+      var code = block ? block.querySelector('code') : null;
+      if (!code) return;
+      var text = code.innerText;
+      var original = button.textContent;
+
+      function done() {
+        button.textContent = 'Đã chép';
+        button.classList.add('copied');
+        window.setTimeout(function () {
+          button.textContent = original;
+          button.classList.remove('copied');
+        }, 1800);
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          legacyCopy(text);
+          done();
+        });
+      } else {
+        legacyCopy(text);
+        done();
+      }
+    });
+  });
+})();
+
+</script>
+</body>
+</html>
