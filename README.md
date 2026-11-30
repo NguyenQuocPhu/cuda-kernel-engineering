@@ -1,4 +1,6 @@
-# Bài giảng CUDA
+# CUDA Kernel Engineering
+
+*A hands-on course in GPU & CPU kernel engineering, from SIMT basics to quantized LLM inference.*
 
 Tài liệu tự học CUDA theo hướng "học xong dùng được": viết kernel GPU và CPU, chạy LLM quantize nhanh.
 
